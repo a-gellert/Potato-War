@@ -20,7 +20,7 @@ app_icon_72x72 = /main/assets/logo2 (1).png
 app_icon_48x48 = /main/assets/logo2 (1).png
 app_icon_36x36 = /main/assets/logo2 (1).png
 package = com.turnbased.artillery.potato.war
-version_code = 4
+version_code = 5
 
 [html5]
 scale_mode = stretch
@@ -40,6 +40,7 @@ dependencies#3 = https://github.com/defold/extension-applovin/archive/refs/tags/
 dependencies#4 = https://github.com/defold/extension-firebase/archive/refs/tags/2.3.2.zip
 dependencies#5 = https://github.com/defold/extension-firebase-analytics/archive/refs/tags/3.3.1.zip
 dependencies#6 = https://github.com/defold/extension-iap/archive/refs/tags/8.4.1.zip
+dependencies#7 = https://github.com/GameAnalytics/GA-SDK-DEFOLD/archive/refs/tags/5.0.0.zip
 
 [graphics]
 opengl_version_hint = 42
@@ -92,4 +93,33 @@ ios_banner_ad_unit_id =
 privacy_policy_url = https://gardenofdreams.games/privacy-policy-3
 terms_of_service_url = https://gardenofdreams.games/privacy-policy-3
 debug_mode = 0
+
+[gameanalytics]
+game_key_ios = 306c01979ef189758b7a767e772f8faa
+secret_key_ios = 9c04c5ec18bfa44750d9a09491c0c4ad53976c20
+build_ios = 1.2.0
+game_key_android = 306c01979ef189758b7a767e772f8faa
+secret_key_android = 9c04c5ec18bfa44750d9a09491c0c4ad53976c20
+build_android = 1.2.0
+game_key_html5 = 306c01979ef189758b7a767e772f8faa
+secret_key_html5 = 9c04c5ec18bfa44750d9a09491c0c4ad53976c20
+build_html5 = 1.2.0
+game_key_osx = 306c01979ef189758b7a767e772f8faa
+secret_key_osx = 9c04c5ec18bfa44750d9a09491c0c4ad53976c20
+build_osx = 1.2.0
+game_key_windows = 306c01979ef189758b7a767e772f8faa
+secret_key_windows = 9c04c5ec18bfa44750d9a09491c0c4ad53976c20
+build_windows = 1.2.0
+game_key_linux = 306c01979ef189758b7a767e772f8faa
+secret_key_linux = 9c04c5ec18bfa44750d9a09491c0c4ad53976c20
+build_linux = 1.2.0
+auto_detect_app_version = 1
+custom_dimensions_01 = tutorial,campaign,defense,quickbot,quickpvp,pvpbots
+custom_dimensions_02 = playgama,poki,android,ios,desktop,web,mock
+custom_dimensions_03 = en,ru,es,pt,fr,tr
+resource_currencies = coins,stars
+resource_item_types = battle,daily_reward,rewarded_ad,crate,achievement,onboarding,weapon_upgrade,meta_upgrade,skin,squad,promotion,exchange,iap,campaign,other
+enable_info_log = 0
+enable_verbose_log = 0
+enable_error_reporting = 0
 

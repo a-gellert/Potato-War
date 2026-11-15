@@ -48,6 +48,14 @@ git filter-repo --invert-paths \
 This rewrites commit hashes. Coordinate with the team and update CI/tags before force-pushing.
 Rotating the keys is mandatory even after a history purge.
 
+## Analytics keys
+
+The GameAnalytics game key and secret key are stored in the `[gameanalytics]` section of
+`game.project` because the SDK reads them at runtime. On HTML5 the secret key is part of the client
+build and is visible to anyone who opens the bundle; this is how the GameAnalytics web SDK works and
+the key must not be treated as an API authentication secret. Rotate the keys in the GameAnalytics
+dashboard if they need to be replaced.
+
 ## Local build setup
 
 Keep a local copy of the keystore outside the worktree, for example:

@@ -22,6 +22,13 @@ if not gameanalytics_ok or type(gameanalytics) ~= "table" then
 		fail_progression = function() end,
 		design_event = function() end,
 		ad_event = function() end,
+		resource_event = function() end,
+		business_event = function() end,
+		error_event = function() end,
+		set_dimension_01 = function() end,
+		set_dimension_02 = function() end,
+		set_dimension_03 = function() end,
+		set_user_id = function() end,
 	}
 end
 
@@ -923,11 +930,31 @@ M.detect_platform = detect_platform
 
 --- Starts the platform SDKs (ads, analytics) and registers the platform listeners.
 --- Call it once from a script's init() (main.script): see detect_platform for why not earlier.
+local function analytics_platform_name()
+	local system = sys.get_sys_info().system_name or ""
+	if system == "Android" then return "android" end
+	if system == "iPhone OS" then return "ios" end
+	if M.active_platform == M.PLATFORM_POKI then return "poki" end
+	if M.active_platform == M.PLATFORM_PLAYGAMA then return "playgama" end
+	if html5 and html5.run then return "web" end
+	return "desktop"
+end
+
+local function configure_analytics()
+	gameanalytics.set_dimension_02(analytics_platform_name())
+	local ok, i18n = pcall(require, "lua_modules.i18n")
+	if ok and i18n and i18n.current_lang then
+		gameanalytics.set_dimension_03(i18n.current_lang)
+	end
+end
+M.refresh_analytics_dimensions = configure_analytics
+
 function M.init(custom_config)
 	if M.initialized then return end
 	M.initialized = true
 	M.last_interstitial_time = os.time()
 	detect_platform()
+	configure_analytics()
 
 	if M.active_platform == M.PLATFORM_ANDROID then
 		log("📱 Initializing AppLovin MAX + Firebase")
@@ -1301,24 +1328,28 @@ end
 ----------------------------------------------------------
 -- ROUND & LEVEL PROGRESSION
 ----------------------------------------------------------
-function M.round_start(round_or_level)
+function M.round_start(round_or_level, mode)
 	M.current_round = round_or_level or M.current_round or 1
-	log("🚩 round_start:", M.current_round)
+	M.current_battle_mode = mode or M.current_battle_mode or "campaign"
+	log("🚩 round_start:", M.current_round, "mode:", M.current_battle_mode)
 
 	send_platform_message("level_started", { level = M.current_round })
+	gameanalytics.set_dimension_01(M.current_battle_mode)
+	gameanalytics.design_event("battle:start:" .. tostring(M.current_battle_mode))
 	gameanalytics.start_progression("world", tostring(M.current_round))
 end
 
-function M.round_end(victory, round_or_level)
+function M.round_end(victory, round_or_level, score)
 	local r = round_or_level or M.current_round or 1
 	log("🏁 round_end:", victory and "VICTORY" or "DEFEAT", "Round/Level:", r)
 
 	local event_name = victory and "level_completed" or "level_failed"
 	send_platform_message(event_name, { level = r })
+	gameanalytics.design_event("battle:end:" .. (victory and "victory" or "defeat"), score)
 	if victory then
-		gameanalytics.complete_progression("world", tostring(r))
+		gameanalytics.complete_progression("world", tostring(r), nil, score)
 	else
-		gameanalytics.fail_progression("world", tostring(r))
+		gameanalytics.fail_progression("world", tostring(r), nil, score)
 	end
 end
 
@@ -1344,13 +1375,17 @@ end
 
 function M.tutorial_started()
 	log("📖 tutorial_started")
+	M.current_battle_mode = "tutorial"
 	send_platform_message("level_started", { level = "tutorial" })
+	gameanalytics.set_dimension_01("tutorial")
+	gameanalytics.design_event("tutorial:start")
 	gameanalytics.start_progression("tutorial")
 end
 
 function M.tutorial_completed()
 	log("🎓 tutorial_completed")
 	send_platform_message("level_completed", { level = "tutorial" })
+	gameanalytics.design_event("tutorial:complete")
 	gameanalytics.complete_progression("tutorial")
 end
 
@@ -1470,6 +1505,8 @@ function M.commercial_break(callback, placement, force)
 	M.first_interstitial_shown = true
 
 	local placement_str = tostring(placement or "interstitial")
+	gameanalytics.design_event("ad:interstitial:show")
+	gameanalytics.ad_event("Show", "Interstitial", M.get_platform_id(), placement_str)
 	pause_audio()
 
 	-- Log detailed diagnostics to browser JS DevTools console
@@ -1705,6 +1742,18 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 		log("⚠️ Ad already showing, ignoring duplicate rewarded_break call")
 		if on_close then on_close(false) end
 		return
+	end
+
+	-- Analytics: report the request once and the reward when it is actually granted. The callback is
+	-- wrapped because every platform branch below calls it through a different code path.
+	gameanalytics.design_event("ad:rewarded:request")
+	local user_on_reward = on_reward
+	on_reward = function(...)
+		gameanalytics.design_event("ad:rewarded:reward")
+		gameanalytics.ad_event("RewardReceived", "RewardedVideo", M.get_platform_id(), placement)
+		if user_on_reward then
+			return user_on_reward(...)
+		end
 	end
 
 	pause_audio()
@@ -2920,10 +2969,28 @@ local function to_table(v)
 	return type(v) == "table" and v or nil
 end
 
+local function find_product(id)
+	for _, product in ipairs(M.DEFAULT_PRODUCTS or {}) do
+		if product.id == id then
+			return product
+		end
+	end
+	return nil
+end
+
 local function grant(id)
 	local ok, profile = pcall(require, "lua_modules.player_profile")
+	local already_owned = ok and profile and profile.owns and profile.owns(id)
 	if ok and profile and profile.apply_purchase then
 		profile.apply_purchase(id)
+	end
+	-- Business event on the first grant only: permanent products are restored on every launch.
+	if not already_owned then
+		local product = find_product(id)
+		local price = product and (product.price_value or product.price)
+		if type(price) == "number" and price > 0 then
+			gameanalytics.business_event("USD", math.floor(price * 100 + 0.5), "iap", id, "store")
+		end
 	end
 	if M.on_purchase then
 		pcall(M.on_purchase, id)

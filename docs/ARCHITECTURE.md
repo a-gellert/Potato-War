@@ -214,6 +214,23 @@ Responsibilities:
 
 Optional analytics/attribution wrappers (`main/gameanalytics.lua`, `main/adjust.lua`,
 `main/facebook.lua`) are loaded through `pcall` and silently replaced by no-op tables when absent.
+`main/gameanalytics.lua` adapts the official GA-SDK-DEFOLD extension (configured in the
+`[gameanalytics]` section of `game.project`) and is used for progression, currency, ad, purchase and
+design events.
+
+Tracked events:
+
+| Event | Where |
+| --- | --- |
+| `battle:start:<mode>`, `battle:end:victory/defeat` + progression Start/Complete/Fail | `main/sdk.lua` `round_start`/`round_end`, called from `main.script` |
+| `tutorial:start`, `tutorial:complete` + tutorial progression | `main/sdk.lua` `tutorial_started/completed` |
+| `weapon:used:<id>` | `lua_modules/weapon_fire.lua` (player shots only) |
+| `chest:opened:<tier>` | `gui/game_over/go_loot.lua` |
+| coins/stars resource Source/Sink (`battle`, `crate`, `daily_reward`, `rewarded_ad`, `iap`, ...) | `lua_modules/player_profile.lua` |
+| `ad:interstitial:show`, `ad:rewarded:request/reward` | `main/sdk.lua` ad paths |
+| `daily:claim`, `daily:double` | `lua_modules/daily_rewards.lua` |
+| `weapon:upgrade:<id>`, `meta_upgrade:buy:<id>`, `squad:*` | progression/profile modules |
+| business events for in-app purchases | `main/sdk.lua` `grant` |
 
 ### GUI
 
@@ -307,8 +324,9 @@ name/desc, atlas icon, `costs`, effect table) and append the id to `ORDER` in
   keys should be rotated.
 - `main/sdk.lua` is large because it carries defensive shims for several bridge/SDK shapes. Keep
   platform-specific code there rather than in gameplay modules.
-- `gameanalytics`/`adjust`/`facebook` wrapper files are absent by design in this snapshot; add
-  them if attribution is required on mobile.
+- `adjust`/`facebook` wrapper files are absent by design in this snapshot; add
+  them if attribution is required on mobile. GameAnalytics is wired through `main/gameanalytics.lua`
+  and the GA-SDK-DEFOLD dependency.
 - No automated tests. `scratch/` contains one-off balance/physics simulations and asset generators;
   do not ship it.
 - The render script uses a single custom pass with `tile`, `particle`, `model`, `gui` and

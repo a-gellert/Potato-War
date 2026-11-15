@@ -188,6 +188,12 @@ function M.open(self)
 		return
 	end
 	self.crate_open = true
+	if self.loot_data and self.loot_data.crate_tier then
+		local ok, sdk = pcall(require, "main.sdk")
+		if ok and sdk then
+			sdk.chest_opened(self.loot_data.crate_tier, self.loot_data.crate_tier)
+		end
+	end
 	sound_manager.play("crate")
 	gui.cancel_animations(lp.body, "position.y")
 	-- shake, lid flies off, crate fades, loot pops in

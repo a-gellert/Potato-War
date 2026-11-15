@@ -85,8 +85,13 @@ function M.upgrade_weapon(id)
 	local d = data()
 	d.blueprints[id] = M.blueprints(id) - cost.blueprints
 	d.weapon_levels[id] = M.weapon_level(id) + 1
-	player_profile.add_points(-cost.coins) -- saves
-	return true, d.weapon_levels[id]
+	player_profile.add_points(-cost.coins, "weapon_upgrade") -- saves
+	local level = d.weapon_levels[id]
+	local ga = require("main.gameanalytics")
+	if ga then
+		ga.design_event("weapon:upgrade:" .. tostring(id), level)
+	end
+	return true, level
 end
 
 -- Stat multipliers of a weapon at a level
@@ -305,7 +310,7 @@ function M.apply_loot(loot)
 		end
 	end
 	d.stats.crates = (d.stats.crates or 0) + 1
-	player_profile.add_points(coins) -- saves
+	player_profile.add_points(coins, "crate") -- saves
 end
 
 -- Loot of a second identical crate for the rewarded ad: hats are not repeated
@@ -435,7 +440,7 @@ function M.finish_battle(battle)
 		end
 	end
 
-	player_profile.add_points(report.coins) -- saves the whole profile
+	player_profile.add_points(report.coins, "battle") -- saves the whole profile
 
 	-- 5. Crate loot is rolled and stored right away; the results screen only shows it opening
 	if report.crate_tier then

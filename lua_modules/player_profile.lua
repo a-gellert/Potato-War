@@ -527,9 +527,34 @@ function M.get_points()
 	return M.data.points or 0
 end
 
-function M.add_points(amount)
-	M.data.points = (M.data.points or 0) + (amount or 0)
+-- Analytics helpers: resource events keep the coin/star economy visible in GameAnalytics. The
+-- reason becomes the resource item type, so it must be one of the values whitelisted in
+-- [gameanalytics] resource_item_types in game.project (battle, crate, daily_reward, ...).
+local analytics_module = nil
+local function analytics()
+	if analytics_module == nil then
+		local ok, mod = pcall(require, "main.gameanalytics")
+		analytics_module = ok and mod or false
+	end
+	return analytics_module or nil
+end
+
+local function track_currency(flow, currency, amount, reason)
+	local ga = analytics()
+	if ga then
+		ga.resource_event(flow, currency, amount, reason or "other", currency)
+	end
+end
+
+function M.add_points(amount, reason)
+	amount = amount or 0
+	M.data.points = (M.data.points or 0) + amount
 	M.save()
+	if amount > 0 then
+		track_currency("Source", "coins", amount, reason)
+	elseif amount < 0 then
+		track_currency("Sink", "coins", -amount, reason)
+	end
 	return M.data.points
 end
 
@@ -537,17 +562,24 @@ function M.get_stars()
 	return M.data.stars or 0
 end
 
-function M.add_stars(amount)
-	M.data.stars = math.max(0, (M.data.stars or 0) + (amount or 0))
+function M.add_stars(amount, reason)
+	amount = amount or 0
+	M.data.stars = math.max(0, (M.data.stars or 0) + amount)
 	M.save()
+	if amount > 0 then
+		track_currency("Source", "stars", amount, reason)
+	elseif amount < 0 then
+		track_currency("Sink", "stars", -amount, reason)
+	end
 	return M.data.stars
 end
 
-function M.spend_stars(amount)
+function M.spend_stars(amount, reason)
 	local cur = M.get_stars()
 	if cur >= amount then
 		M.data.stars = cur - amount
 		M.save()
+		track_currency("Sink", "stars", amount, reason)
 		return true
 	end
 	return false
@@ -556,9 +588,8 @@ end
 -- 1 star = 1000 points
 function M.buy_star_with_points()
 	if M.get_points() >= 1000 then
-		M.data.points = M.data.points - 1000
-		M.data.stars = (M.data.stars or 0) + 1
-		M.save()
+		M.add_points(-1000, "exchange")
+		M.add_stars(1, "exchange")
 		return true, M.data.stars
 	end
 	return false, msg_pick({ ru = "Недостаточно очков (требуется 1000 очков)", en = "Not enough points (1000 points required)", pt = "Pontos insuficientes (necessário 1000 pontos)", fr = "Pas assez de points (1000 points requis)", es = "Puntos insuficientes (se requieren 1000 puntos)", tr = "Yeterli puan yok (1000 puan gerekli)" })
@@ -612,6 +643,12 @@ function M.apply_purchase(item_id)
 	M.data.points = (M.data.points or 0) + (reward.points or 0)
 	M.data.stars = (M.data.stars or 0) + (reward.stars or 0)
 	M.save()
+	if reward.points and reward.points > 0 then
+		track_currency("Source", "coins", reward.points, "iap")
+	end
+	if reward.stars and reward.stars > 0 then
+		track_currency("Source", "stars", reward.stars, "iap")
+	end
 	return true
 end
 
@@ -641,12 +678,16 @@ function M.unlock_next_potato()
 	if not cost then
 		return false, msg_pick({ ru = "Максимальный размер банды (4 картошки)", en = "Maximum squad size reached (4 potatoes)", pt = "Tamanho máximo do bando atingido (4 batatas)", fr = "Taille maximale de la bande atteinte (4 patates)", es = "Tamaño máximo de la banda alcanzado (4 patatas)", tr = "Azami çete boyutuna ulaşıldı (4 patates)" })
 	end
-	if not M.spend_stars(cost) then
+	if not M.spend_stars(cost, "squad") then
 		return false, msg_pick({ ru = "Недостаточно звезд", en = "Not enough stars", pt = "Estrelas insuficientes", fr = "Pas assez d'étoiles", es = "Estrellas insuficientes", tr = "Yeterli yıldız yok" })
 	end
 	local new_id = #(M.data.squad) + 1
 	table.insert(M.data.squad, { id = new_id, class_id = "recruit" })
 	M.save()
+	local ga = analytics()
+	if ga then
+		ga.design_event("squad:slot:unlock", new_id)
+	end
 	return true, new_id
 end
 
@@ -658,12 +699,16 @@ function M.promote_potato(slot_index, new_class_id, star_cost)
 	end
 	star_cost = star_cost or 0
 	if star_cost > 0 then
-		if not M.spend_stars(star_cost) then
+		if not M.spend_stars(star_cost, "promotion") then
 			return false, msg_pick({ ru = "Недостаточно звезд", en = "Not enough stars", pt = "Estrelas insuficientes", fr = "Pas assez d'étoiles", es = "Estrellas insuficientes", tr = "Yeterli yıldız yok" })
 		end
 	end
 	member.class_id = new_class_id
 	M.save()
+	local ga = analytics()
+	if ga then
+		ga.design_event("squad:promote:" .. tostring(new_class_id))
+	end
 	return true, member
 end
 
@@ -687,6 +732,7 @@ function M.buy_skin(skin_id)
 	M.data.unlocked_skins[skin_id] = true
 	M.data.equipped_skin = skin_id
 	M.save()
+	track_currency("Sink", "coins", skin.price, "skin")
 	return true, msg_pick({ ru = "Куплено", en = "Purchased", pt = "Comprado", fr = "Acheté", es = "Comprado", tr = "Satın alındı" })
 end
 M.buy_hat = M.buy_skin

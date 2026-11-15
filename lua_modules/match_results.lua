@@ -31,7 +31,7 @@ local function award_stars()
 	end
 	local flawless = (blue_total > 0 and blue_alive == blue_total)
 	local stars = 1 + (flawless and 1 or 0)
-	player_profile.add_stars(stars)
+	player_profile.add_stars(stars, "battle")
 	return stars, flawless
 end
 
@@ -43,7 +43,7 @@ local function apply_seamless_reward(data, stage)
 	else
 		player_profile.set_tutorial_completed(true)
 	end
-	player_profile.add_points(reward.coins)
+	player_profile.add_points(reward.coins, "onboarding")
 	player_profile.set_onboarding_stage(stage)
 
 	data.seamless = true
@@ -73,7 +73,7 @@ function M.build(seamless_stage, winner_team, points_earned, hp_healed, current_
 	local player_hp = (current_hp and current_hp > 0) and current_hp or best_blue_hp()
 	local ach_list, ach_bonus = achievements.evaluate_match_end(winner_team, player_hp)
 	if ach_bonus > 0 then
-		player_profile.add_points(ach_bonus)
+		player_profile.add_points(ach_bonus, "achievement")
 	end
 
 	local stars_earned = 0

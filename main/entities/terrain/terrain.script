@@ -77,9 +77,12 @@ local LIFE_TINT = {
 
 local MENU_LIFT = 140 -- menu backdrop: how far above the camera the layers are framed
 local BIRDS = 8
-local MOTES = 14
+local MOTES = 42
+local SHELLS = 4
 local BIRD_PARALLAX = 0.5
+local SHELL_PARALLAX = 0.58
 local PLANE_PARALLAX = 0.62
+local AIRSHIP_PARALLAX = 0.68
 
 -- The illustrated layers: parallax follow factors (fx, fy) and a fixed offset above the base
 local LAYERS = {
@@ -125,8 +128,22 @@ local function bg_init(self)
 	for _, p in ipairs(self.planes) do
 		life_hide(p)
 	end
+	self.airships = {
+		spawn_sprite("#bg_layer_factory", "airship", -0.36, 1),
+		spawn_sprite("#bg_layer_factory", "airship", -0.36, 1),
+	}
+	for _, a in ipairs(self.airships) do
+		life_hide(a)
+	end
+	self.shells = {}
+	for i = 1, SHELLS do
+		self.shells[i] = spawn_sprite("#bg_layer_factory", "artillery_shell", -0.33, 1)
+		life_hide(self.shells[i])
+	end
 	self.flock_timer = 1.0
 	self.plane_timer = 5 + math.random() * 6
+	self.airship_timer = 7 + math.random() * 8
+	self.artillery_timer = 3 + math.random() * 4
 
 	-- Biome motes (leaves, snow, embers, spores) drifting on the wind in front of the terrain
 	self.wind_spores = {}
@@ -134,12 +151,13 @@ local function bg_init(self)
 	for _ = 1, MOTES do
 		local sp = spawn_sprite("#bg_mote_factory", nil, 0.25, 0.3)
 		sp.x = (math.random() - 0.5) * constants.WORLD_WIDTH
-		sp.base_y = math.random(-80, 320)
+		sp.base_y = math.random(-80, 360)
 		sp.y = sp.base_y
 		sp.speed_mult = 0.65 + math.random() * 0.70
 		sp.flutter_phase = math.random() * 6.28
 		sp.flutter_speed = 1.6 + math.random() * 2.4
 		sp.spin = (math.random() - 0.5) * 3
+		sp.vy = -45
 		show(sp, false)
 		table.insert(self.wind_spores, sp)
 	end
@@ -211,6 +229,66 @@ local function spawn_plane(self, tint, rel_x, rel_y)
 	go.set(p.url, "tint", vmath.vector4(tint.x, tint.y, tint.z, tint.w * 0.7))
 end
 
+local function spawn_airship(self, tint, rel_x, rel_y)
+	local free = {}
+	for _, a in ipairs(self.airships) do
+		if not a.active then free[#free + 1] = a end
+	end
+	if #free == 0 then return end
+	local cx, cy, hw, hh = view_of(rel_x, rel_y, AIRSHIP_PARALLAX)
+	local a = free[math.random(#free)]
+	local dir = (math.random() < 0.5) and 1 or -1
+	local s = 0.85 + math.random() * 0.35
+	a.active, a.dir = true, dir
+	a.x = cx - dir * (hw + 160)
+	a.y = cy + hh * (0.35 + math.random() * 0.35)
+	a.speed = 32 + math.random() * 16
+	a.vx = dir * a.speed
+	a.t = 0
+	a.wobble_ph = math.random() * 6.28
+	show(a, true)
+	sprite.set_hflip(a.url, dir < 0)
+	go.set_scale(vmath.vector3(s, s, 1), a.id)
+	-- High and distant airship silhouette behind the islands
+	go.set(a.url, "tint", vmath.vector4(tint.x, tint.y, tint.z, tint.w * 0.65))
+end
+
+local function spawn_artillery(self, tint, rel_x, rel_y)
+	local free = {}
+	for _, s in ipairs(self.shells) do
+		if not s.active then free[#free + 1] = s end
+	end
+	if #free == 0 then return end
+	local cx, cy, hw, hh = view_of(rel_x, rel_y, SHELL_PARALLAX)
+	local dir = (math.random() < 0.5) and 1 or -1
+	local count = math.min(#free, math.random(1, 2))
+	local base_speed_x = 360 + math.random() * 100
+	local base_vy = 340 + math.random() * 100
+	local start_x = cx - dir * (hw + 40 + math.random() * 40)
+	local start_y = cy - hh * 0.25 + math.random() * 20
+	for i = 1, count do
+		local s = free[i]
+		local delay = (i - 1) * (0.28 + math.random() * 0.20)
+		local scale = 0.85 + math.random() * 0.35
+		s.active = true
+		s.dir = dir
+		s.x = start_x - dir * (i - 1) * 35
+		s.y = start_y - (i - 1) * 12
+		s.vx = dir * (base_speed_x + (math.random() - 0.5) * 40)
+		s.vy = base_vy + (math.random() - 0.5) * 40
+		s.gravity = 280
+		s.delay = delay
+		s.t = 0
+		s.floor_y = start_y - 80
+		show(s, delay <= 0)
+		sprite.set_hflip(s.url, false)
+		go.set_scale(vmath.vector3(scale, scale, 1), s.id)
+		go.set(s.url, "tint", vmath.vector4(tint.x, tint.y, tint.z, tint.w * 0.80))
+		local ang = math.atan2(s.vy, s.vx)
+		go.set_rotation(vmath.quat_rotation_z(ang), s.id)
+	end
+end
+
 local SALUTE_COLORS = {
 	vmath.vector4(2.2, 0.9, 0.3, 1), vmath.vector4(0.5, 1.5, 2.4, 1), vmath.vector4(2.2, 2.0, 0.6, 1),
 	vmath.vector4(2.2, 0.5, 1.6, 1), vmath.vector4(0.7, 2.2, 0.8, 1),
@@ -240,12 +318,25 @@ local function life_update(self, dt, bx, by, rel_x, rel_y)
 		self.flock_timer = 7 + math.random() * 8
 		spawn_flock(self, tint, rel_x, rel_y)
 	end
-	-- No aircraft inside the volcano cavern
+	-- No aircraft or zeppelins inside the volcano cavern
 	if self.current_preset ~= "cavern" or not self.battle_active then
 		self.plane_timer = self.plane_timer - dt
 		if self.plane_timer <= 0 then
 			self.plane_timer = 16 + math.random() * 16
 			spawn_plane(self, tint, rel_x, rel_y)
+		end
+		self.airship_timer = self.airship_timer - dt
+		if self.airship_timer <= 0 then
+			self.airship_timer = 24 + math.random() * 20
+			spawn_airship(self, tint, rel_x, rel_y)
+		end
+	end
+	-- Distant artillery shells arc across the sky during battle
+	if self.battle_active and self.current_preset ~= "cavern" then
+		self.artillery_timer = self.artillery_timer - dt
+		if self.artillery_timer <= 0 then
+			self.artillery_timer = 10 + math.random() * 12
+			spawn_artillery(self, tint, rel_x, rel_y)
 		end
 	end
 
@@ -269,6 +360,36 @@ local function life_update(self, dt, bx, by, rel_x, rel_y)
 			if (p.x - pcx) * p.dir > phw + 200 or p.t > 90 then life_hide(p) end
 		end
 	end
+	local acx, _, ahw = view_of(rel_x, rel_y, AIRSHIP_PARALLAX)
+	for _, a in ipairs(self.airships) do
+		if a.active then
+			a.x = a.x + a.vx * dt
+			a.t = a.t + dt
+			local y = a.y + math.sin(a.t * 0.45 + a.wobble_ph) * 5
+			go.set_position(vmath.vector3(bx + rel_x * AIRSHIP_PARALLAX + a.x, by + rel_y * AIRSHIP_PARALLAX * 0.6 + y, -0.36), a.id)
+			if (a.x - acx) * a.dir > ahw + 220 or a.t > 120 then life_hide(a) end
+		end
+	end
+	local scx, _, shw = view_of(rel_x, rel_y, SHELL_PARALLAX)
+	for _, s in ipairs(self.shells) do
+		if s.active then
+			if s.delay > 0 then
+				s.delay = s.delay - dt
+				if s.delay <= 0 then show(s, true) end
+			else
+				s.t = s.t + dt
+				s.vy = s.vy - s.gravity * dt
+				s.x = s.x + s.vx * dt
+				s.y = s.y + s.vy * dt
+				local ang = math.atan2(s.vy, s.vx)
+				go.set_rotation(vmath.quat_rotation_z(ang), s.id)
+				go.set_position(vmath.vector3(bx + rel_x * SHELL_PARALLAX + s.x, by + rel_y * SHELL_PARALLAX * 0.6 + s.y, -0.33), s.id)
+				if s.y < s.floor_y or (s.x - scx) * s.dir > shw + 140 or s.t > 15 then
+					life_hide(s)
+				end
+			end
+		end
+	end
 end
 
 local function motes_update(self, dt, bx, by)
@@ -280,16 +401,40 @@ local function motes_update(self, dt, bx, by)
 	self.wind_time = self.wind_time + dt
 	local half_w = constants.WORLD_WIDTH * 0.5 + 80
 	for _, sp in ipairs(self.wind_spores) do
-		sp.x = sp.x + wind_speed * sp.speed_mult * dt
-		sp.y = sp.base_y + math.sin(self.wind_time * sp.flutter_speed + sp.flutter_phase) * 18.0
+		local sway = math.sin(self.wind_time * sp.flutter_speed + sp.flutter_phase)
+		sp.x = sp.x + (wind_speed * sp.speed_mult + sway * 14.0) * dt
+		sp.base_y = sp.base_y + (sp.vy or 0) * dt
+
+		-- Wrap around vertical boundaries for falling or rising particles
+		if sp.vy and sp.vy < 0 then
+			-- Falling (snow in arctic, leaves in grass)
+			if sp.base_y < -100 then
+				sp.base_y = 350 + math.random(0, 50)
+				sp.x = (math.random() - 0.5) * constants.WORLD_WIDTH
+			end
+		elseif sp.vy and sp.vy > 0 then
+			-- Rising (embers in volcano)
+			if sp.base_y > 380 then
+				sp.base_y = -80 - math.random(0, 40)
+				sp.x = (math.random() - 0.5) * constants.WORLD_WIDTH
+			end
+		end
+
+		-- Wrap around horizontal boundaries
 		if sp.x > half_w then
 			sp.x = -half_w
-			sp.base_y = math.random(-80, 320)
+			if not sp.vy or math.abs(sp.vy) < 10 then
+				sp.base_y = math.random(-80, 320)
+			end
 		elseif sp.x < -half_w then
 			sp.x = half_w
-			sp.base_y = math.random(-80, 320)
+			if not sp.vy or math.abs(sp.vy) < 10 then
+				sp.base_y = math.random(-80, 320)
+			end
 		end
-		go.set_position(vmath.vector3(bx + sp.x, by + sp.y, 0.25), sp.id)
+
+		local y_flutter = math.cos(self.wind_time * sp.flutter_speed * 0.8 + sp.flutter_phase) * 6.0
+		go.set_position(vmath.vector3(bx + sp.x, by + sp.base_y + y_flutter, 0.25), sp.id)
 		go.set_rotation(vmath.quat_rotation_z(self.wind_time * sp.spin), sp.id)
 	end
 end
@@ -310,11 +455,11 @@ end
 
 -- Atmospheric biome motes drifting on the wind (64 px art scaled to small flecks)
 local VFX = {
-	arctic = { anim = "vfx_snow", tint = vmath.vector4(0.95, 0.98, 1.0, 0.95), scale = 0.26 },
-	volcano = { anim = "vfx_ember", tint = vmath.vector4(1.6, 0.75, 0.2, 0.95), scale = 0.24 },
-	alien = { anim = "vfx_spore", tint = vmath.vector4(0.25, 0.98, 0.88, 0.95), scale = 0.26 },
-	grass = { anim = "vfx_leaf", tint = vmath.vector4(0.92, 1.0, 0.65, 0.90), scale = 0.24 },
-	desert = { anim = "spore", tint = vmath.vector4(0.95, 0.80, 0.50, 0.85), scale = 0.5 },
+	arctic = { anim = "vfx_snow", tint = vmath.vector4(0.95, 0.98, 1.0, 0.95), scale = 0.16, vy_min = -65, vy_max = -35 },
+	volcano = { anim = "vfx_ember", tint = vmath.vector4(1.6, 0.75, 0.2, 0.95), scale = 0.22, vy_min = 28, vy_max = 55 },
+	alien = { anim = "vfx_spore", tint = vmath.vector4(0.25, 0.98, 0.88, 0.95), scale = 0.24, vy_min = -8, vy_max = 8 },
+	grass = { anim = "vfx_leaf", tint = vmath.vector4(0.92, 1.0, 0.65, 0.90), scale = 0.22, vy_min = -28, vy_max = -14 },
+	desert = { anim = "spore", tint = vmath.vector4(0.95, 0.80, 0.50, 0.85), scale = 0.35, vy_min = -12, vy_max = -4 },
 }
 
 local function apply_biome_environment(self, biome)
@@ -343,8 +488,10 @@ local function apply_biome_environment(self, biome)
 	for _, sp in ipairs(self.wind_spores) do
 		sprite.play_flipbook(sp.url, vfx.anim)
 		go.set(sp.url, "tint", vfx.tint)
-		local s = vfx.scale * (0.7 + math.random() * 0.6)
+		local s = vfx.scale * (0.35 + math.random() * 0.75)
 		go.set_scale(vmath.vector3(s, s, 1), sp.id)
+		sp.vy = vfx.vy_min + math.random() * (vfx.vy_max - vfx.vy_min)
+		sp.base_y = math.random(-80, 360)
 	end
 end
 

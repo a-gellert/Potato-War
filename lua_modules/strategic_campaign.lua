@@ -54,12 +54,12 @@ function M.get_supplies()
 end
 
 function M.add_supplies(amount)
-	return player_profile.add_points(amount)
+	return player_profile.add_points(amount, "campaign")
 end
 
 function M.spend_supplies(amount)
 	if M.get_supplies() >= amount then
-		player_profile.add_points(-amount)
+		player_profile.add_points(-amount, "campaign")
 		return true
 	end
 	return false

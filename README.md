@@ -34,7 +34,8 @@ terrain and knock the enemy team into the water, lava or a bottomless pit.
   Playgama payments and Google Play Billing, soft paywalls. See [`docs/ECONOMY.md`](docs/ECONOMY.md).
 - Comic words over explosions ("BOOM!", "БАХ!").
 - Local hot-seat PvP, quick battles against bots, and 3×3 bot teams.
-- Location-aware SDK layer: Playgama Bridge, Poki, AppLovin MAX (Android/iOS), Firebase Analytics.
+- Location-aware SDK layer: Playgama Bridge, Poki, AppLovin MAX (Android/iOS), Firebase Analytics,
+  GameAnalytics.
 - Local saves plus optional Playgama cloud saves with conflict resolution.
 
 ## Controls
@@ -129,8 +130,8 @@ terrain and combat pipelines, progression/economy data flow and extension recipe
 ## Known limitations
 
 - There is no online multiplayer; the lobby's "human" opponent is local hot-seat play.
-- The optional `main/gameanalytics.lua`, `main/adjust.lua` and `main/facebook.lua` wrappers are not
-  present; the SDK layer silently falls back to no-op stubs for them.
+- The optional `main/adjust.lua` and `main/facebook.lua` wrappers are not present; the SDK layer
+  silently falls back to no-op stubs for them.
 - Most content is data-driven but the project has no automated test suite. `scratch/` contains
   ad-hoc Lua/JS simulations and asset generators.
 - The project does not currently ship a license file. Check the repository owner before reusing

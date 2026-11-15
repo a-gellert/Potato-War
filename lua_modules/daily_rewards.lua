@@ -73,12 +73,17 @@ function M.claim()
 	end
 	s.last_day = today()
 	M.apply(loot) -- saves
+	local ok_ga, ga = pcall(require, "main.gameanalytics")
+	if ok_ga and ga then
+		ga.design_event("daily:claim", day)
+	end
 	return loot, day
 end
 
 -- Crate loot goes through progression (blueprints, hats, crate stats); plain coins and stars are
 -- granted directly so a coin day does not count as an opened crate
-function M.apply(loot)
+function M.apply(loot, reason)
+	reason = reason or "daily_reward"
 	local crate_items = {}
 	local is_crate = false
 	for _, item in ipairs(loot) do
@@ -88,9 +93,9 @@ function M.apply(loot)
 	end
 	for _, item in ipairs(loot) do
 		if item.type == "stars" then
-			player_profile.add_stars(item.amount)
+			player_profile.add_stars(item.amount, reason)
 		elseif item.type == "coins" and not is_crate then
-			player_profile.add_points(item.amount)
+			player_profile.add_points(item.amount, reason)
 		else
 			table.insert(crate_items, item)
 		end
@@ -105,7 +110,11 @@ end
 -- stars, and drops hats)
 function M.double(loot)
 	local extra = progression.double_loot(loot)
-	M.apply(extra)
+	M.apply(extra, "rewarded_ad")
+	local ok_ga, ga = pcall(require, "main.gameanalytics")
+	if ok_ga and ga then
+		ga.design_event("daily:double")
+	end
 	return extra
 end
 
@@ -132,7 +141,7 @@ function M.grant_ad_coins()
 		return false
 	end
 	s.count = s.count + 1
-	player_profile.add_points(M.AD_COINS) -- saves the profile
+	player_profile.add_points(M.AD_COINS, "rewarded_ad") -- saves the profile
 	return true
 end
 

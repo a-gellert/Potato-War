@@ -698,7 +698,7 @@ function M.next_turn()
 
 				-- Points reward: 100 base + 50 * level + HP bonus
 				points_earned = 100 + (M.campaign_level * 50) + math.floor(current_hp * 0.5)
-				player_profile.add_points(points_earned)
+				player_profile.add_points(points_earned, "battle")
 			end
 			-- Other modes pay their coins through progression.finish_battle (match_results)
 		elseif red_alive > 0 then

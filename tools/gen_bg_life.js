@@ -96,13 +96,38 @@ writePng(path.join(OUT, 'plane_fighter.png'), 96, 32, union(
 ));
 
 // ---- bomber (side view, nose right, twin engines) ----
-writePng(path.join(OUT, 'plane_bomber.png'), 144, 48, union(
-  poly([[6, 22], [30, 20], [100, 17], [124, 18], [136, 21], [139, 24], [136, 27], [124, 30], [100, 31], [30, 27], [6, 25]]),
-  poly([[4, 23], [0, 40], [10, 40], [26, 22]]), // fin
-  ellipse(16, 23.5, 14, 2.2), // stabilizer
-  ellipse(80, 20, 30, 3), // wing
-  ellipse(74, 17.5, 11, 4.2), ellipse(96, 17.5, 10, 4), // engine nacelles
-  ellipse(86.5, 17.5, 0.9, 7), ellipse(107, 17.5, 0.9, 7), // propeller blurs
-  ellipse(118, 29.5, 9, 4), // cockpit
-  ellipse(52, 30.5, 5, 3), // dorsal turret
+// Shifted +3 on x and canvas 148x48 so fin does not touch x=0 border
+writePng(path.join(OUT, 'plane_bomber.png'), 148, 48, union(
+  poly([[9, 22], [33, 20], [103, 17], [127, 18], [139, 21], [142, 24], [139, 27], [127, 30], [103, 31], [33, 27], [9, 25]]),
+  poly([[7, 23], [3, 40], [13, 40], [29, 22]]), // fin
+  ellipse(19, 23.5, 14, 2.2), // stabilizer
+  ellipse(83, 20, 30, 3), // wing
+  ellipse(77, 17.5, 11, 4.2), ellipse(99, 17.5, 10, 4), // engine nacelles
+  ellipse(89.5, 17.5, 0.9, 7), ellipse(110, 17.5, 0.9, 7), // propeller blurs
+  ellipse(121, 29.5, 9, 4), // cockpit
+  ellipse(55, 30.5, 5, 3), // dorsal turret
+));
+
+// ---- airship / zeppelin (side view, nose right) ----
+writePng(path.join(OUT, 'airship.png'), 180, 60, union(
+  ellipse(84, 30, 68, 17), // main elongated hull
+  poly([[14, 30], [24, 48], [40, 48], [48, 34]]), // top rudder fin
+  poly([[14, 30], [24, 12], [40, 12], [48, 26]]), // bottom rudder fin
+  poly([[10, 30], [22, 28], [52, 28], [52, 32], [22, 32]]), // horizontal fin blade
+  poly([[108, 8], [132, 8], [134, 13], [106, 13]]), // main control gondola
+  stroke(108, 13, 108, 16, 0.7, 0.7), stroke(130, 13, 130, 16, 0.7, 0.7), // cabin struts
+  poly([[58, 8], [74, 8], [76, 12], [58, 12]]), // rear engine gondola
+  stroke(60, 12, 60, 15, 0.6, 0.6), stroke(72, 12, 72, 15, 0.6, 0.6), // engine struts
+  ellipse(56, 10, 0.9, 4.5), // rear propeller blur
+  ellipse(118, 47.5, 3.5, 1.3), // top observation dome
+  stroke(150, 30, 156, 30, 1.2, 0.4), // nose mooring mast
+));
+
+// ---- artillery shell (side view, nose right, pointed ogive) ----
+writePng(path.join(OUT, 'artillery_shell.png'), 40, 16, union(
+  poly([[6, 6], [10, 5], [22, 5], [22, 11], [10, 11], [6, 10]]), // cylindrical body + boat tail
+  stroke(22, 8, 33, 8, 3.0, 0.4), // aerodynamic ogive nose
+  ellipse(32.5, 8, 1.0, 0.7), // fuse tip
+  stroke(12, 4.3, 12, 11.7, 1.0, 1.0), // copper rotating/driving band
+  ellipse(4, 8, 2.4, 1.1), // tracer base glow
 ));

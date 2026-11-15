@@ -1399,6 +1399,9 @@ function M.set_lang(lang_code)
 	if supported[lang_code] then
 		M.current_lang = lang_code
 		pcall(function()
+			require("main.gameanalytics").set_dimension_03(lang_code)
+		end)
+		pcall(function()
 			local player_profile = require("lua_modules.player_profile")
 			if player_profile and player_profile.set_language then
 				player_profile.set_language(lang_code)

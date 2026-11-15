@@ -159,6 +159,20 @@ local function start_game_match(self, mode, level, lobby_config)
 		or game_state.campaign_level
 		or 1
 
+	-- Analytics mode segment (whitelisted in [gameanalytics] custom_dimensions_01)
+	local battle_mode = "campaign"
+	if is_tutorial then
+		battle_mode = "tutorial"
+	elseif game_state.mode == constants.MODE_QUICK_BOT then
+		battle_mode = "quickbot"
+	elseif game_state.mode == constants.MODE_QUICK_PVP then
+		battle_mode = "quickpvp"
+	elseif game_state.mode == constants.MODE_PVP_BOTS then
+		battle_mode = "pvpbots"
+	elseif is_defense then
+		battle_mode = "defense"
+	end
+
 	-- Visual loading screen transition between matches / levels
 	local l_title, l_sub
 	if is_tutorial then
@@ -222,7 +236,11 @@ local function start_game_match(self, mode, level, lobby_config)
 	end
 
 	sdk.in_game_loading_stopped()
-	sdk.round_start(active_level)
+	if is_tutorial then
+		sdk.tutorial_started()
+	else
+		sdk.round_start(active_level, battle_mode)
+	end
 
 	if is_tutorial then
 		camera_controller.reset(470, 260)
@@ -290,7 +308,15 @@ local function on_game_over(self, winner_team, points_earned, hp_healed, current
 	self.seamless_stage = 0
 
 	local is_victory = (winner_team == constants.TEAM_BLUE)
-	sdk.round_end(is_victory, game_state.campaign_level or 1)
+	if game_state.mode == constants.MODE_TUTORIAL then
+		if is_victory then
+			sdk.tutorial_completed()
+		else
+			sdk.gameanalytics.fail_progression("tutorial")
+		end
+	else
+		sdk.round_end(is_victory, game_state.campaign_level or 1, data.points)
+	end
 	if is_victory then
 		sdk.happy_time(1.0)
 	end
@@ -404,6 +430,7 @@ function init(self)
 	pcall(function()
 		require("lua_modules.i18n").detect_language()
 	end)
+	sdk.refresh_analytics_dimensions()
 	constants.log(">>> INIT STEP 5: sdk.send_game_ready()")
 	sdk.send_game_ready()
 
@@ -417,6 +444,7 @@ function init(self)
 		pcall(function()
 			require("lua_modules.i18n").detect_language()
 		end)
+		sdk.refresh_analytics_dimensions()
 		meta_progression.sync_campaign_max_hp()
 
 		-- Test hook for tools/web_smoke.js (debug builds only): start at the main menu

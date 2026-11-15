@@ -11,6 +11,7 @@ local progression = require("lua_modules.progression")
 local game_state = require("lua_modules.game_state")
 local camera_controller = require("lua_modules.camera_controller")
 local sound_manager = require("lua_modules.sound_manager")
+local analytics = require("main.gameanalytics")
 
 local M = {}
 
@@ -169,6 +170,11 @@ function M.fire(self, message)
 	local weapon = weapons.get(message.weapon_id or "grenade")
 	sound_manager.play(weapon.sfx or "throw", { vary = 0.06 })
 	local shooter = message.owner_id and find_potato(message.owner_id)
+
+	-- Player weapon usage (bots are not tracked: they would drown the player funnel).
+	if shooter and shooter.team == constants.TEAM_BLUE then
+		analytics.design_event("weapon:used:" .. tostring(weapon.id))
+	end
 
 	-- Weapon recoil animation on firing potato
 	if message.owner_id then

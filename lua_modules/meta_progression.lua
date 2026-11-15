@@ -302,11 +302,16 @@ function M.buy_upgrade(upgrade_id)
 		return false, "Not enough points"
 	end
 
-	player_profile.add_points(-cost)
+	player_profile.add_points(-cost, "meta_upgrade")
 	if not player_profile.data.meta_upgrades then
 		player_profile.data.meta_upgrades = {}
 	end
 	player_profile.data.meta_upgrades[upgrade_id] = cur_lvl + 1
+
+	local ok_ga, ga = pcall(require, "main.gameanalytics")
+	if ok_ga and ga then
+		ga.design_event("meta_upgrade:buy:" .. tostring(upgrade_id), cur_lvl + 1)
+	end
 
 	-- Keep the saved campaign HP in sync with the new maximum
 	if upgrade_id == M.UPGRADE_MAX_HP then
