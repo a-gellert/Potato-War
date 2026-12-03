@@ -118,7 +118,28 @@ function M.show_toast(message)
 		pts_str = i18n.t("toast_pts_fmt", pts)
 	end
 
-	gui.set_text(txt, (message.title or "") .. pts_str)
+	local text = (message.title or "") .. pts_str
+	gui.set_text(txt, text)
+
+	-- The toast is a single line: size the plate to the text and shrink the label only when it
+	-- would not fit on screen (localized airdrop messages are much longer than the old ones).
+	local pad = 40
+	local max_w, min_w = 880, 260
+	local scale = 0.55
+	gui.set_scale(txt, vmath.vector3(scale, scale, 1))
+	local ok, metrics = pcall(resource.get_text_metrics, gui.get_font_resource(gui.get_font(txt)), text)
+	local text_w
+	if ok and metrics then
+		text_w = (metrics.width or metrics[1] or 0) * scale
+	else
+		text_w = #text * 12
+	end
+	local panel_w = math.max(min_w, math.min(max_w, text_w + pad))
+	if text_w > panel_w - pad and text_w > 0 then
+		local k = scale * (panel_w - pad) / text_w
+		gui.set_scale(txt, vmath.vector3(k, k, 1))
+	end
+	gui.set_size(panel, vmath.vector3(panel_w, 38, 0))
 	gui.set_enabled(panel, true)
 
 	gui.cancel_animations(panel, gui.PROP_POSITION)

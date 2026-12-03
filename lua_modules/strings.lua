@@ -13,7 +13,8 @@ return {
 	ui_upgrades = { ru = "УЛУЧШЕНИЯ", en = "UPGRADES", pt = "MELHORIAS", fr = "AMÉLIORATIONS", es = "MEJORAS", tr = "GELİŞTİRMELER" },
 	ui_upgrades_hint = { ru = "Постоянные бонусы, действующие во всех боях", en = "Permanent bonuses that apply in every battle", pt = "Bônus permanentes válidos em todas as batalhas", fr = "Bonus permanents valables dans tous les combats", es = "Bonificaciones permanentes válidas en todas las batallas", tr = "Her savaşta geçerli kalıcı bonuslar" },
 
-	-- aiming meter
+	-- aiming meter / tutorial hint
+	aim_title = { ru = "АТАКА", en = "ATTACK", pt = "ATAQUE", fr = "ATTAQUE", es = "ATAQUE", tr = "SALDIRI" },
 	aim_power = { ru = "СИЛА ВЫСТРЕЛА", en = "SHOT POWER", pt = "FORÇA DO TIRO", fr = "PUISSANCE DU TIR", es = "FUERZA DEL TIRO", tr = "ATIŞ GÜCÜ" },
 	aim_angle = { ru = "УГОЛ", en = "ANGLE", pt = "ÂNGULO", fr = "ANGLE", es = "ÁNGULO", tr = "AÇI" },
 	aim_target = { ru = "ЦЕЛЬ!", en = "ON TARGET!", pt = "NO ALVO!", fr = "CIBLE !", es = "¡EN EL BLANCO!", tr = "HEDEFTE!" },

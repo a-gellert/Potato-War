@@ -144,6 +144,29 @@ local function update_mobile_arrows(stage, bounce)
 	end)
 end
 
+-- The hint is one line of scaled system_font (0.38 in hud.gui): widen the panel to the
+-- measured text, and only shrink the label when it would exceed the screen-friendly cap.
+local HINT_TEXT_SCALE = 0.38
+local function fit_hint_text(text_node, text, min_panel_w, max_panel_w)
+	local pad = 36
+	gui.set_text(text_node, text or "")
+	gui.set_scale(text_node, vmath.vector3(HINT_TEXT_SCALE, HINT_TEXT_SCALE, 1))
+	local ok, metrics = pcall(resource.get_text_metrics, gui.get_font_resource(gui.get_font(text_node)), text or "")
+	local text_w
+	if ok and metrics then
+		text_w = (metrics.width or metrics[1] or 0) * HINT_TEXT_SCALE
+	else
+		text_w = #(text or "") * 8
+	end
+	local panel_w = math.max(min_panel_w, math.min(max_panel_w, text_w + pad))
+	local inner = panel_w - pad
+	if text_w > inner and text_w > 0 then
+		local k = HINT_TEXT_SCALE * inner / text_w
+		gui.set_scale(text_node, vmath.vector3(k, k, 1))
+	end
+	return panel_w
+end
+
 local function set_hint_card(title, text, color, is_touch_screen, stage, anim_timer)
 	local ok, err = pcall(function()
 		local panel = gui.get_node("tutorial_hint_panel")
@@ -165,22 +188,22 @@ local function set_hint_card(title, text, color, is_touch_screen, stage, anim_ti
 				gui.set_enabled(gui.get_node("tut_arrow_jump"), false)
 				gui.set_enabled(gui.get_node("tut_arrow_right"), false)
 			end)
-			gui.set_size(panel, vmath.vector3(260, 50, 0))
+			local panel_w = fit_hint_text(text_node, text, 300, 720)
+			gui.set_size(panel, vmath.vector3(panel_w, 50, 0))
 			gui.set_position(panel, vmath.vector3(480, 435, 0))
 			gui.set_position(title_node, vmath.vector3(0, 10, 0.1))
 			gui.set_enabled(text_node, true)
 			gui.set_position(text_node, vmath.vector3(0, -10, 0.1))
-			gui.set_text(text_node, text or "")
 			gui.set_color(text_node, vmath.vector4(0.92, 0.95, 1.0, 1.0))
 		elseif is_touch_screen then
 			-- Mobile / Touch mode: minimal text, bounce arrows over buttons
 			pcall(gui.set_enabled, gui.get_node("tutorial_wasd"), false)
-			gui.set_size(panel, vmath.vector3(320, 58, 0))
+			local panel_w = fit_hint_text(text_node, text, 340, 760)
+			gui.set_size(panel, vmath.vector3(panel_w, 58, 0))
 			gui.set_position(panel, vmath.vector3(480, 430, 0))
 			gui.set_position(title_node, vmath.vector3(0, 11, 0.1))
 			gui.set_enabled(text_node, true)
 			gui.set_position(text_node, vmath.vector3(0, -11, 0.1))
-			gui.set_text(text_node, text or "")
 			gui.set_color(text_node, vmath.vector4(0.88, 0.92, 0.98, 1.0))
 			update_mobile_arrows(stage, bounce)
 		else
@@ -199,12 +222,12 @@ local function set_hint_card(title, text, color, is_touch_screen, stage, anim_ti
 				update_wasd_keys(stage, pulse)
 			else
 				pcall(gui.set_enabled, gui.get_node("tutorial_wasd"), false)
-				gui.set_size(panel, vmath.vector3(360, 58, 0))
+				local panel_w = fit_hint_text(text_node, text, 380, 760)
+				gui.set_size(panel, vmath.vector3(panel_w, 58, 0))
 				gui.set_position(panel, vmath.vector3(480, 430, 0))
 				gui.set_position(title_node, vmath.vector3(0, 11, 0.1))
 				gui.set_enabled(text_node, true)
 				gui.set_position(text_node, vmath.vector3(0, -11, 0.1))
-				gui.set_text(text_node, text or "")
 				gui.set_color(text_node, vmath.vector4(0.88, 0.92, 0.98, 1.0))
 			end
 		end

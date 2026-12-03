@@ -66,13 +66,18 @@ function M.rewarded_break(callback, placement)
 	constants.log(">>> SDK: rewardedBreak")
 	local called = false
 	local rewarded = false
+	-- Grant as soon as the platform reports the reward, not on the later "closed" event: some
+	-- portals keep the ad state open for a while after the watch, and the shop must update at once.
+	local function finish(success)
+		if called then return end
+		called = true
+		if callback then callback(success) end
+	end
 	sdk.rewarded_break(function()
 		rewarded = true
+		finish(true)
 	end, function(earned)
-		if not called then
-			called = true
-			if callback then callback(rewarded or (earned == true)) end
-		end
+		finish(rewarded or (earned == true))
 	end, placement or "rewarded")
 end
 M.poki_rewarded_break = M.rewarded_break

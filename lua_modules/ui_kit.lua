@@ -178,9 +178,9 @@ function M.set_icon(node, image, max_w, max_h, texture)
 end
 
 -- Pill-shaped counter: icon on the left, value text. Returns { node, text, icon }
-function M.counter(parent, image, x, y, w, value)
+function M.counter(parent, image, x, y, w, value, icon_size)
 	local node = M.box(parent, "pill", x, y, w, 34)
-	local ic = M.icon(node, image, -w / 2 + 16, 1, 34)
+	local ic = M.icon(node, image, -w / 2 + 16, 1, icon_size or 34)
 	local txt = M.text(node, value or "0", 10, 0, 19, { font = "label", max_w = w - 44 })
 	return { node = node, text = txt, icon = ic }
 end

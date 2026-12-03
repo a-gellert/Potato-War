@@ -66,7 +66,8 @@ function M.build(self, on_close)
 	local win = kit.window(self.ui, nil, "upgrades", 780, 460, "", on_close)
 	self.upgrades = win
 	local p = win.panel
-	win.coins = kit.counter(p, "ic_coin", 270, 208, 140, "0")
+	-- Keep the wallet inside the title strip and clear of the close button on narrow windows
+	win.coins = kit.counter(win.header, "ic_coin", 240, 2, 140, "0")
 	win.hint = kit.text(p, "", 0, 158, 14, { font = "label", color = kit.C.muted, max_w = 700 })
 	win.rows = {}
 	for i, id in ipairs(ORDER) do

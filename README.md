@@ -46,7 +46,7 @@ terrain and knock the enemy team into the water, lava or a bottomless pit.
 | Jump | `W`, `↑` or `Space` | jump button |
 | Aim / shoot | hold and drag, release | drag and release |
 | Select weapon | `1`–`5` (outside PvP) or `Q` inventory | weapon bar / inventory |
-| Pause / menu | `Esc` | pause button |
+| Pause / menu | pause button | pause button |
 
 Test builds only (editor or `potato_war.cheats = 1`): `F9` fills the arsenal, `F10` wins the battle.
 

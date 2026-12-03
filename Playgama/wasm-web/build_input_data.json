@@ -1,15 +1,15 @@
 {
   "project_git" : {
-    "sha1" : "fd8481d58dc417fe0c0fa5df2a25cc908815a8b1",
+    "sha1" : "cbbc6eb3fd0ff47fe80a9df8bfa9c8ee105bf408",
     "origin" : "https://github.com/a-gellert/Potato-War.git",
     "branch" : "main"
   },
   "bob_arguments" : {
-    "sha1" : "a81dbb0478e8b73931dc2d671563204f6ac0ef82",
-    "version" : "1.14.0",
-    "timestamp" : "2026-10-12 11:39:45"
+    "sha1" : "ee283d4dad9fa451dd6399d83602e1dc25133681",
+    "version" : "1.14.1",
+    "timestamp" : "2026-11-10 10:43:16"
   },
-  "defold_sdk" : "a81dbb0478e8b73931dc2d671563204f6ac0ef82",
+  "defold_sdk" : "ee283d4dad9fa451dd6399d83602e1dc25133681",
   "dependencies" : [ {
     "url" : "https://github.com/Playgama/bridge-defold/archive/refs/tags/v2.3.0.zip",
     "commit-sha1" : "79c3efdcd2d054c183a6baf61dfb709716bc01c2",
@@ -20,12 +20,8 @@
     "payload-sha1" : "23cde74eb8d1474c64e7f551b88772208687c89b"
   }, {
     "url" : "https://github.com/britzl/defold-orthographic/archive/master.zip",
-    "commit-sha1" : "387370806f7689114ade6d77f98a4341e6b5c062",
-    "payload-sha1" : "96cb51bbc0957995bc89cf87c4eecfd372a1af63"
-  }, {
-    "url" : "https://github.com/defold/extension-poki-sdk/archive/refs/tags/4.1.0.zip",
-    "commit-sha1" : "f6da316a7623e92aeeddacd8b80c1147997fa4bd",
-    "payload-sha1" : "40dfee813a2642b0acafabaea5cedd968651fd19"
+    "commit-sha1" : "ea8437b94c86174eeb03163a51c41d6744b0490f",
+    "payload-sha1" : "247e656c37c686c7c1fab50494f45c71ee45927e"
   }, {
     "url" : "https://github.com/defold/extension-applovin/archive/refs/tags/2.0.0.zip",
     "commit-sha1" : "b44062fc63f7c4e31d075bb25f17ffebce97845e",
@@ -38,5 +34,13 @@
     "url" : "https://github.com/defold/extension-firebase-analytics/archive/refs/tags/3.3.1.zip",
     "commit-sha1" : "b40f0c084c879d1dffd6ebb0eacb2e63eb9eb122",
     "payload-sha1" : "5590408af504b1d96649844646d45dd1028e8a41"
+  }, {
+    "url" : "https://github.com/defold/extension-iap/archive/refs/tags/8.4.1.zip",
+    "commit-sha1" : "9a7c20e1869fc633b71364760248f11fc3e30ec5",
+    "payload-sha1" : "22a4f33fe7f530e6ed3a8d5bc0f8712dd6df77f1"
+  }, {
+    "url" : "https://github.com/GameAnalytics/GA-SDK-DEFOLD/archive/refs/tags/5.0.0.zip",
+    "commit-sha1" : "579aa934387c389352774b992e034e53e0a911de",
+    "payload-sha1" : "6a8516a9c02246bfbe9866015f4e703472747843"
   } ]
 }

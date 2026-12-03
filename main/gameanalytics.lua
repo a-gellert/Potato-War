@@ -10,9 +10,17 @@ local M = {}
 
 local MAX_EVENT_SEGMENTS = 5
 
+local function is_web()
+	local sname = sys.get_sys_info().system_name
+	return sname == "HTML5" or (html5 ~= nil and html5.run ~= nil)
+end
+
 -- The extension registers a global "gameanalytics" table. The pcall(require) is a fallback for
 -- builds where the module is exposed as a Lua module instead.
 local function api()
+	if is_web() then
+		return nil
+	end
 	local ga = rawget(_G, "gameanalytics")
 	if type(ga) == "table" then
 		return ga
@@ -25,6 +33,9 @@ local function api()
 end
 
 function M.is_available()
+	if is_web() then
+		return false
+	end
 	local ga = api()
 	return ga ~= nil and type(ga.addDesignEvent) == "function"
 end
@@ -84,6 +95,11 @@ end
 --- Called from main/sdk.lua after the platform is known. The extension initializes itself, so this
 --- only reports availability; call initialize() explicitly only with manual_initialize = 1.
 function M.init()
+	if is_web() then
+		M.available = false
+		print("[GameAnalytics] Web build: GameAnalytics is disabled (using Playgama SDK)")
+		return false
+	end
 	if M.is_available() then
 		M.available = true
 		print("[GameAnalytics] SDK ready")
@@ -95,6 +111,9 @@ function M.init()
 end
 
 function M.initialize()
+	if is_web() then
+		return false
+	end
 	if M.is_available() then
 		return invoke("initialize")
 	end

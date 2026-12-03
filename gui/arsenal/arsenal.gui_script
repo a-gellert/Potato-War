@@ -58,8 +58,7 @@ local function build_card(self, parent, i, w)
 	local rc = progression.RARITY[w.rarity or "common"].color
 	card.glow = kit.box(card.btn.node, "glow", 0, 13, 102, 60, vmath.vector4(rc.x, rc.y, rc.z, 0.22))
 	card.icon = kit.icon(card.btn.node, w.icon, 0, 13, 56, { texture = "game" })
-	card.level = kit.text(card.btn.node, "", 0, -25, 14, { font = "label", max_w = CARD_W - 12 })
-	card.bar = kit.bar(card.btn.node, 0, -36, 92, 7, kit.C.blue)
+	card.level = kit.text(card.btn.node, "", 0, -30, 14, { font = "label", max_w = CARD_W - 12 })
 	card.badge = kit.badge(card.btn.node, 48, 36)
 	card.select = kit.box(card.btn.node, "card_select", 0, 0, CARD_W + 8, CARD_H + 8)
 	return card
@@ -125,12 +124,7 @@ function refresh(self)
 	for i, card in ipairs(self.cards) do
 		local w = card.weapon
 		local level = progression.weapon_level(w.id)
-		local cost = progression.upgrade_cost(w.id)
 		kit.set_text(card.level, level >= progression.MAX_WEAPON_LEVEL and i18n.t("ui_max") or string.format(i18n.t("ui_level_fmt"), level), CARD_W - 12, 14, "label")
-		gui.set_enabled(card.bar.node, cost ~= nil)
-		if cost then
-			card.bar.set(progression.blueprints(w.id) / cost.blueprints)
-		end
 		gui.set_enabled(card.badge, (progression.can_upgrade(w.id)))
 		gui.set_enabled(card.select, i == self.selected)
 	end

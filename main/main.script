@@ -312,7 +312,7 @@ local function on_game_over(self, winner_team, points_earned, hp_healed, current
 		if is_victory then
 			sdk.tutorial_completed()
 		else
-			sdk.gameanalytics.fail_progression("tutorial")
+			sdk.tutorial_failed()
 		end
 	else
 		sdk.round_end(is_victory, game_state.campaign_level or 1, data.points)
@@ -506,7 +506,7 @@ function init(self)
 end
 
 function update(self, dt)
-	if game_state.is_paused then
+	if game_state.is_paused or sdk.ad_showing or sdk.ad_requested then
 		return
 	end
 	-- Impact hit-stop: freeze gameplay for a few frames while the camera and
@@ -583,9 +583,6 @@ function on_input(self, action_id, action)
 	if action_id == hash("escape") and action.pressed then
 		if game_state.state == constants.STATE_MENU then
 			pcall(msg.post, "/gui_menu#gui", "escape_pressed")
-			return true
-		else
-			msg.post("/gui_hud#gui", "toggle_pause")
 			return true
 		end
 	end

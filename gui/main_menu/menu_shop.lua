@@ -71,7 +71,8 @@ function M.build(self, on_close)
 	self.shop = win
 	win.page = 1
 	local p = win.panel
-	win.coins = kit.counter(p, "ic_coin", 330, 168, 140, "0")
+	-- Coins live in the title strip, like the arsenal: inside the panel they overlapped the first row
+	win.coins = kit.counter(win.header, "ic_coin", 300, 2, 140, "0")
 	win.cards = {}
 	for slot = 1, PER_PAGE do
 		local col = (slot - 1) % 4 + 1

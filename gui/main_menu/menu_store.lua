@@ -95,6 +95,8 @@ function M.build(self, on_close)
 	local win = kit.window(self.ui, nil, "store", 680, 420, "", on_close)
 	self.store = win
 	local p = win.panel
+	-- Wallet inside the window so coins/ads rewards are visible without closing the store
+	win.coins = kit.counter(win.header, "ic_coin", 210, 2, 140, "0")
 	win.slots = {}
 	for i = 1, SLOTS do
 		local col = (i - 1) % 4 + 1
@@ -125,6 +127,7 @@ end
 function M.refresh(self)
 	local win = self.store
 	kit.set_text(win.title, i18n.t("ui_store"), 520, 26, "title")
+	kit.set_text(win.coins.text, kit.num(player_profile.get_points()), 96, 19, "label")
 	local list = offers()
 	for i, s in ipairs(win.slots) do
 		local o = list[i]

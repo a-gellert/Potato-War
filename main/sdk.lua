@@ -82,6 +82,7 @@ M.PLATFORM_MOCK     = "mock"
 M.initialized = false
 M.game_ready_sent = false
 M.ad_showing = false
+M.ad_requested = false
 M.banner_showing = false
 M.gameplay_active = false
 M.current_round = 1
@@ -294,6 +295,14 @@ local function pause_gameplay()
 	log("⏸️ Pausing gameplay (loop & audio)")
 	M.platform_paused = true
 	pause_audio()
+	-- Playgama reports the ad as a platform pause for the ad's whole lifetime. Freezing the
+	-- engine loop there also freezes the Lua reward timer and the GUI redraw, so the shop only
+	-- updates after the ad/store is closed. Keep the loop alive and stop actual gameplay with
+	-- the platform stop calls instead.
+	if M.ad_showing or M.ad_requested then
+		log("⏸️ Platform pause during an ad — keeping the engine loop alive")
+		return
+	end
 	if html5 and html5.run then
 		pcall(html5.run, [[
 			(function() {
@@ -385,7 +394,13 @@ local function setup_playgama_listeners()
 				if state == "opened" or state == "loading" then
 					if state == "opened" then
 						M.ad_showing = true
+						M.ad_requested = false
 						pause_audio()
+						-- Native bridge callbacks arrive straight from JS; if the portal paused the
+						-- engine while the ad is up, bring it back so the reward timer can run.
+						if html5 and html5.run then
+							pcall(html5.run, "(function() { if (window._resumeEngineLoop) window._resumeEngineLoop(); })();")
+						end
 						if reward_timeout_timer then
 							safe_timer_cancel(reward_timeout_timer)
 						end
@@ -394,6 +409,7 @@ local function setup_playgama_listeners()
 							if M.ad_showing or current_reward_cb or current_reward_close_cb then
 								log("⏳ Rewarded ad response timed out while opened — resetting ad state")
 								M.ad_showing = false
+								M.ad_requested = false
 								resume_audio()
 								if resume_gameplay_after_ad then
 									resume_gameplay_after_ad = false
@@ -424,7 +440,13 @@ local function setup_playgama_listeners()
 						reward_timeout_timer = nil
 					end
 					reward_granted = true
+					M.ad_requested = false
 					log("🎉 Rewarded state reached — granting reward")
+					-- Ensure rendering resumes immediately so the shop counter redraws in the same
+					-- frame the prize is granted, even if some portal template paused the loop.
+					if html5 and html5.run then
+						pcall(html5.run, "(function() { if (window._resumeEngineLoop) window._resumeEngineLoop(); })();")
+					end
 					if current_reward_cb then
 						local cb = current_reward_cb
 						current_reward_cb = nil
@@ -439,6 +461,7 @@ local function setup_playgama_listeners()
 						reward_timeout_timer = nil
 					end
 					M.ad_showing = false
+					M.ad_requested = false
 					resume_audio()
 					if resume_gameplay_after_ad then
 						resume_gameplay_after_ad = false
@@ -735,6 +758,29 @@ local function setup_playgama_listeners()
 					}
 				};
 
+				// Some portal templates (and the native pause listener) pause the whole engine loop
+				// when an ad takes over the page. Wrap the pause helper so no caller can freeze the
+				// loop while an ad is requested or visible: the reward timer and the GUI must keep
+				// running. Actual gameplay is stopped via gameplay_stop / sdk.ad_showing.
+				if (typeof window._pauseEngineLoop === 'function' && !window._pauseEngineLoop._adGuard) {
+					var _origPauseEngineLoop = window._pauseEngineLoop;
+					var _guardedPauseEngineLoop = function() {
+						var adActive = window._adRequested === true ||
+							window._rewardedState === 'loading' ||
+							window._rewardedState === 'opened' ||
+							window._rewardedState === 'rewarded' ||
+							window._interstitialState === 'loading' ||
+							window._interstitialState === 'opened';
+						if (adActive) {
+							console.log('%c[PLAYGAMA SDK] ⏸️ Pausing loop skipped during ad', 'color: #ff9800; font-weight: bold;');
+							return;
+						}
+						return _origPauseEngineLoop.apply(this, arguments);
+					};
+					_guardedPauseEngineLoop._adGuard = true;
+					window._pauseEngineLoop = _guardedPauseEngineLoop;
+				}
+
 				if (!b) return;
 
 				try {
@@ -765,6 +811,16 @@ local function setup_playgama_listeners()
 						if (state === 'rewarded') {
 							window._rewardedEarned = true;
 						}
+						// The Playgama template has its own pause listener that may pause the
+						// Defold loop as soon as an ad opens. Resume it after the event queue so
+						// Lua can see "opened"/"rewarded" and grant the prize immediately.
+						if (state === 'opened' || state === 'rewarded') {
+							setTimeout(function() {
+								if (window._rewardedState === 'opened' || window._rewardedState === 'rewarded') {
+									if (window._resumeEngineLoop) window._resumeEngineLoop();
+								}
+							}, 0);
+						}
 					});
 
 					b.advertisement.on('interstitial_state_changed', function(state) {
@@ -783,8 +839,21 @@ local function setup_playgama_listeners()
 					b.platform.on('pause_state_changed', function(isPaused) {
 						console.log('%c[PLAYGAMA SDK] ⏸️ window.bridge pause_state_changed: ' + isPaused, 'color: #ff9800; font-weight: bold;');
 						window._isPlatformPaused = (isPaused === true);
+						// Ads report the paused state for their whole lifetime. Keep the engine loop
+						// running while one is on screen: Lua polls the rewarded state and must grant
+						// the prize at the "rewarded" event, not after the ad closes. Gameplay and
+						// audio are already stopped by the Lua side before the ad is shown.
+						var adShowing = (window._rewardedState === 'loading' ||
+							window._rewardedState === 'opened' ||
+							window._rewardedState === 'rewarded' ||
+							window._interstitialState === 'loading' ||
+							window._interstitialState === 'opened');
 						if (window._isPlatformPaused) {
-							window._pauseEngineLoop();
+							if (adShowing) {
+								window._resumeEngineLoop();
+							} else {
+								window._pauseEngineLoop();
+							}
 							window._syncAudio(true);
 						} else {
 							window._resumeEngineLoop();
@@ -930,6 +999,11 @@ M.detect_platform = detect_platform
 
 --- Starts the platform SDKs (ads, analytics) and registers the platform listeners.
 --- Call it once from a script's init() (main.script): see detect_platform for why not earlier.
+local function is_web_platform()
+	local system = sys.get_sys_info().system_name or ""
+	return system == "HTML5" or (html5 ~= nil and html5.run ~= nil) or M.active_platform == M.PLATFORM_PLAYGAMA or M.active_platform == M.PLATFORM_POKI
+end
+
 local function analytics_platform_name()
 	local system = sys.get_sys_info().system_name or ""
 	if system == "Android" then return "android" end
@@ -941,6 +1015,9 @@ local function analytics_platform_name()
 end
 
 local function configure_analytics()
+	if is_web_platform() then
+		return
+	end
 	gameanalytics.set_dimension_02(analytics_platform_name())
 	local ok, i18n = pcall(require, "lua_modules.i18n")
 	if ok and i18n and i18n.current_lang then
@@ -971,7 +1048,6 @@ function M.init(custom_config)
 	end
 
 	if M.active_platform == M.PLATFORM_POKI then
-		gameanalytics.init()
 		return
 	end
 
@@ -979,7 +1055,6 @@ function M.init(custom_config)
 		local platform_id = M.get_platform_id()
 		log("🌐 Playgama Bridge active (Platform: " .. tostring(platform_id) .. ", has_lua_bridge: " .. tostring(bridge ~= nil) .. ")")
 		setup_playgama_listeners()
-		gameanalytics.init()
 		adjust_module.init()
 		facebook_module.init()
 
@@ -1334,9 +1409,11 @@ function M.round_start(round_or_level, mode)
 	log("🚩 round_start:", M.current_round, "mode:", M.current_battle_mode)
 
 	send_platform_message("level_started", { level = M.current_round })
-	gameanalytics.set_dimension_01(M.current_battle_mode)
-	gameanalytics.design_event("battle:start:" .. tostring(M.current_battle_mode))
-	gameanalytics.start_progression("world", tostring(M.current_round))
+	if not is_web_platform() then
+		gameanalytics.set_dimension_01(M.current_battle_mode)
+		gameanalytics.design_event("battle:start:" .. tostring(M.current_battle_mode))
+		gameanalytics.start_progression("world", tostring(M.current_round))
+	end
 end
 
 function M.round_end(victory, round_or_level, score)
@@ -1345,11 +1422,13 @@ function M.round_end(victory, round_or_level, score)
 
 	local event_name = victory and "level_completed" or "level_failed"
 	send_platform_message(event_name, { level = r })
-	gameanalytics.design_event("battle:end:" .. (victory and "victory" or "defeat"), score)
-	if victory then
-		gameanalytics.complete_progression("world", tostring(r), nil, score)
-	else
-		gameanalytics.fail_progression("world", tostring(r), nil, score)
+	if not is_web_platform() then
+		gameanalytics.design_event("battle:end:" .. (victory and "victory" or "defeat"), score)
+		if victory then
+			gameanalytics.complete_progression("world", tostring(r), nil, score)
+		else
+			gameanalytics.fail_progression("world", tostring(r), nil, score)
+		end
 	end
 end
 
@@ -1377,30 +1456,46 @@ function M.tutorial_started()
 	log("📖 tutorial_started")
 	M.current_battle_mode = "tutorial"
 	send_platform_message("level_started", { level = "tutorial" })
-	gameanalytics.set_dimension_01("tutorial")
-	gameanalytics.design_event("tutorial:start")
-	gameanalytics.start_progression("tutorial")
+	if not is_web_platform() then
+		gameanalytics.set_dimension_01("tutorial")
+		gameanalytics.design_event("tutorial:start")
+		gameanalytics.start_progression("tutorial")
+	end
 end
 
 function M.tutorial_completed()
 	log("🎓 tutorial_completed")
 	send_platform_message("level_completed", { level = "tutorial" })
-	gameanalytics.design_event("tutorial:complete")
-	gameanalytics.complete_progression("tutorial")
+	if not is_web_platform() then
+		gameanalytics.design_event("tutorial:complete")
+		gameanalytics.complete_progression("tutorial")
+	end
+end
+
+function M.tutorial_failed()
+	log("❌ tutorial_failed")
+	send_platform_message("level_failed", { level = "tutorial" })
+	if not is_web_platform() then
+		gameanalytics.fail_progression("tutorial")
+	end
 end
 
 function M.chest_opened(chest_id, chest_name)
 	local name = tostring(chest_name or chest_id or "chest")
 	log("📦 chest_opened:", name)
 	send_platform_message("player_got_achievement", { type = "chest_opened", name = name })
-	gameanalytics.design_event("chest:opened:" .. tostring(chest_id or name))
+	if not is_web_platform() then
+		gameanalytics.design_event("chest:opened:" .. tostring(chest_id or name))
+	end
 end
 
 function M.hero_upgraded(hero_id, new_level)
 	local tag = tostring(hero_id) .. "_lvl" .. tostring(new_level)
 	log("⭐ hero_upgraded:", tag)
 	send_platform_message("player_got_achievement", { type = "hero_upgraded", id = tostring(hero_id), level = tonumber(new_level) or 1 })
-	gameanalytics.design_event("hero:upgraded:" .. tostring(hero_id), new_level)
+	if not is_web_platform() then
+		gameanalytics.design_event("hero:upgraded:" .. tostring(hero_id), new_level)
+	end
 end
 
 function M.measure(category, what, action)
@@ -1487,7 +1582,7 @@ function M.commercial_break(callback, placement, force)
 		return
 	end
 
-	if M.ad_showing then
+	if M.ad_showing or M.ad_requested then
 		if callback then callback() end
 		return
 	end
@@ -1505,8 +1600,10 @@ function M.commercial_break(callback, placement, force)
 	M.first_interstitial_shown = true
 
 	local placement_str = tostring(placement or "interstitial")
-	gameanalytics.design_event("ad:interstitial:show")
-	gameanalytics.ad_event("Show", "Interstitial", M.get_platform_id(), placement_str)
+	if not is_web_platform() then
+		gameanalytics.design_event("ad:interstitial:show")
+		gameanalytics.ad_event("Show", "Interstitial", M.get_platform_id(), placement_str)
+	end
 	pause_audio()
 
 	-- Log detailed diagnostics to browser JS DevTools console
@@ -1583,6 +1680,7 @@ function M.commercial_break(callback, placement, force)
 	-- 2. Playgama Bridge (Web)
 	elseif M.active_platform == M.PLATFORM_PLAYGAMA then
 		log("📺 Showing Playgama interstitial ad (placement: " .. placement_str .. ")...")
+		M.ad_requested = true
 		M.last_interstitial_time = os.time()
 		current_interstitial_cb = callback
 
@@ -1590,6 +1688,7 @@ function M.commercial_break(callback, placement, force)
 			pcall(html5.run, [[
 				(function() {
 					window._interstitialState = "loading";
+					window._adRequested = true;
 				})();
 			]])
 		end
@@ -1626,6 +1725,10 @@ function M.commercial_break(callback, placement, force)
 			if ok_call and res == "1" then call_success = true end
 		end
 
+		if not call_success then
+			M.ad_requested = false
+		end
+
 		if html5 and html5.run then
 			local poll_timer = nil
 			-- Deadlines so a bridge that never reports "closed"/"failed" cannot hold the caller
@@ -1649,9 +1752,11 @@ function M.commercial_break(callback, placement, force)
 							M.ad_showing = true
 							pause_audio()
 						end
+						M.ad_requested = false
 					elseif res == "closed" or res == "failed" then
 						safe_timer_cancel(handle)
 						M.ad_showing = false
+						M.ad_requested = false
 						resume_audio()
 						if resume_gameplay_after_ad then
 							resume_gameplay_after_ad = false
@@ -1667,6 +1772,7 @@ function M.commercial_break(callback, placement, force)
 			end)
 		elseif not call_success then
 			M.ad_showing = false
+			M.ad_requested = false
 			resume_audio()
 			if resume_gameplay_after_ad then
 				resume_gameplay_after_ad = false
@@ -1738,7 +1844,7 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 	local placement = (placement_or_size and placement_or_size ~= "") and tostring(placement_or_size) or "rewarded"
 	log("🎁 rewarded_break() requested — placement: '" .. placement .. "', active_platform: " .. tostring(M.active_platform) .. ", platform_id: " .. tostring(M.get_platform_id()))
 
-	if M.ad_showing then
+	if M.ad_showing or M.ad_requested then
 		log("⚠️ Ad already showing, ignoring duplicate rewarded_break call")
 		if on_close then on_close(false) end
 		return
@@ -1746,11 +1852,15 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 
 	-- Analytics: report the request once and the reward when it is actually granted. The callback is
 	-- wrapped because every platform branch below calls it through a different code path.
-	gameanalytics.design_event("ad:rewarded:request")
+	if not is_web_platform() then
+		gameanalytics.design_event("ad:rewarded:request")
+	end
 	local user_on_reward = on_reward
 	on_reward = function(...)
-		gameanalytics.design_event("ad:rewarded:reward")
-		gameanalytics.ad_event("RewardReceived", "RewardedVideo", M.get_platform_id(), placement)
+		if not is_web_platform() then
+			gameanalytics.design_event("ad:rewarded:reward")
+			gameanalytics.ad_event("RewardReceived", "RewardedVideo", M.get_platform_id(), placement)
+		end
 		if user_on_reward then
 			return user_on_reward(...)
 		end
@@ -1856,6 +1966,7 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 	-- 2. Playgama Bridge & Web Platform
 	elseif M.active_platform == M.PLATFORM_PLAYGAMA then
 		log("🎁 Showing Playgama / Web rewarded ad (placement: " .. tostring(placement) .. ")...")
+		M.ad_requested = true
 		current_reward_cb = on_reward
 		current_reward_close_cb = on_close
 		reward_granted = false
@@ -1865,6 +1976,7 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 				(function() {
 					window._rewardedState = "loading";
 					window._rewardedEarned = false;
+					window._adRequested = true;
 				})();
 			]])
 		end
@@ -1889,6 +2001,7 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 					var p = %q;
 					window._rewardedState = "loading";
 					window._rewardedEarned = false;
+					window._adRequested = true;
 					try {
 						var b = window.bridge || window.playgamaBridge;
 						if (b && b.advertisement) {
@@ -1915,6 +2028,10 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 			if ok_js and res == "1" then call_success = true end
 		end
 
+		if not call_success then
+			M.ad_requested = false
+		end
+
 		if html5 and html5.run then
 			local poll_timer = nil
 			poll_timer = safe_timer_delay(0.05, true, function(_, handle)
@@ -1923,8 +2040,10 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 					local st, earned_flag = res:match("([^|]+)|([^|]+)")
 					if st == "opened" then
 						M.ad_showing = true
+						M.ad_requested = false
 						pause_audio()
 					elseif st == "rewarded" or earned_flag == "1" then
+						M.ad_requested = false
 						if reward_timeout_timer then
 							safe_timer_cancel(reward_timeout_timer)
 							reward_timeout_timer = nil
@@ -1946,6 +2065,7 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 					if st == "closed" or st == "failed" then
 						safe_timer_cancel(handle)
 						M.ad_showing = false
+						M.ad_requested = false
 						resume_audio()
 						if resume_gameplay_after_ad then
 							resume_gameplay_after_ad = false
@@ -1988,6 +2108,7 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 			if M.ad_showing or current_reward_cb or current_reward_close_cb then
 				log("⏳ Rewarded ad response timed out — resetting ad state")
 				M.ad_showing = false
+				M.ad_requested = false
 				resume_audio()
 				if resume_gameplay_after_ad then
 					resume_gameplay_after_ad = false
@@ -2985,7 +3106,7 @@ local function grant(id)
 		profile.apply_purchase(id)
 	end
 	-- Business event on the first grant only: permanent products are restored on every launch.
-	if not already_owned then
+	if not already_owned and not is_web_platform() then
 		local product = find_product(id)
 		local price = product and (product.price_value or product.price)
 		if type(price) == "number" and price > 0 then

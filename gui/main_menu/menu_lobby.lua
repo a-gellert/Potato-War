@@ -71,7 +71,7 @@ function M.build(self, on_close, on_start)
 	win.relief = selector(self, p, "lobby_relief", ROW_Y[6], "relief", function() return #RELIEFS end)
 
 	win.hint = kit.text(p, "", 0, -162, 14, { font = "label", color = kit.C.gold, width = 580 })
-	win.start = kit.button(self.ui, p, "lobby_start", 0, -205, 260, 62, { style = "gold", icon = "ic_battle", icon_size = 36, label = "", px = 24, on_click = function()
+	win.start = kit.button(self.ui, p, "lobby_start", 0, -200, 260, 52, { style = "gold", icon = "ic_battle", icon_size = 36, label = "", px = 24, on_click = function()
 		local l = self.lobby
 		local blue = player_profile.SKINS[l.blue_hat] or player_profile.SKINS[1]
 		local red = player_profile.SKINS[l.red_hat] or player_profile.SKINS[1]
