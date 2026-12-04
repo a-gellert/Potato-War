@@ -168,6 +168,14 @@ local function parse_state_arg(arg1, arg2)
 	return ""
 end
 
+-- The JS pause guard reads window._adRequested; clear it from Lua too in case a portal reports
+-- the ad end only through the native bridge.
+local function clear_js_ad_requested()
+	if html5 and html5.run then
+		pcall(html5.run, "window._adRequested = false;")
+	end
+end
+
 local function parse_bool_arg(arg1, arg2, default_val)
 	if type(arg2) == "boolean" then return arg2 end
 	if type(arg1) == "boolean" then return arg1 end
@@ -373,6 +381,8 @@ local function setup_playgama_listeners()
 					end
 				elseif state == "closed" or state == "failed" then
 					M.ad_showing = false
+					M.ad_requested = false
+					clear_js_ad_requested()
 					resume_audio()
 					if resume_gameplay_after_ad then
 						resume_gameplay_after_ad = false
@@ -410,6 +420,7 @@ local function setup_playgama_listeners()
 								log("⏳ Rewarded ad response timed out while opened — resetting ad state")
 								M.ad_showing = false
 								M.ad_requested = false
+								clear_js_ad_requested()
 								resume_audio()
 								if resume_gameplay_after_ad then
 									resume_gameplay_after_ad = false
@@ -462,6 +473,7 @@ local function setup_playgama_listeners()
 					end
 					M.ad_showing = false
 					M.ad_requested = false
+					clear_js_ad_requested()
 					resume_audio()
 					if resume_gameplay_after_ad then
 						resume_gameplay_after_ad = false
@@ -811,6 +823,9 @@ local function setup_playgama_listeners()
 						if (state === 'rewarded') {
 							window._rewardedEarned = true;
 						}
+						if (state === 'closed' || state === 'failed') {
+							window._adRequested = false;
+						}
 						// The Playgama template has its own pause listener that may pause the
 						// Defold loop as soon as an ad opens. Resume it after the event queue so
 						// Lua can see "opened"/"rewarded" and grant the prize immediately.
@@ -826,6 +841,9 @@ local function setup_playgama_listeners()
 					b.advertisement.on('interstitial_state_changed', function(state) {
 						console.log('%c[PLAYGAMA SDK] 📺 window.bridge interstitial_state_changed: ' + state, 'color: #9c27b0; font-weight: bold;');
 						window._interstitialState = state;
+						if (state === 'closed' || state === 'failed') {
+							window._adRequested = false;
+						}
 					});
 				}
 
@@ -1711,6 +1729,7 @@ function M.commercial_break(callback, placement, force)
 			local js = string.format([[
 				(function() {
 					window._interstitialState = "loading";
+					window._adRequested = true;
 					try {
 						var b = window.bridge || window.playgamaBridge;
 						if (b && b.advertisement && typeof b.advertisement.showInterstitial === 'function') {
@@ -1727,6 +1746,7 @@ function M.commercial_break(callback, placement, force)
 
 		if not call_success then
 			M.ad_requested = false
+			clear_js_ad_requested()
 		end
 
 		if html5 and html5.run then
@@ -1773,6 +1793,7 @@ function M.commercial_break(callback, placement, force)
 		elseif not call_success then
 			M.ad_showing = false
 			M.ad_requested = false
+			clear_js_ad_requested()
 			resume_audio()
 			if resume_gameplay_after_ad then
 				resume_gameplay_after_ad = false
@@ -2030,6 +2051,7 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 
 		if not call_success then
 			M.ad_requested = false
+			clear_js_ad_requested()
 		end
 
 		if html5 and html5.run then
@@ -2066,6 +2088,7 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 						safe_timer_cancel(handle)
 						M.ad_showing = false
 						M.ad_requested = false
+						clear_js_ad_requested()
 						resume_audio()
 						if resume_gameplay_after_ad then
 							resume_gameplay_after_ad = false
@@ -2109,6 +2132,7 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 				log("⏳ Rewarded ad response timed out — resetting ad state")
 				M.ad_showing = false
 				M.ad_requested = false
+				clear_js_ad_requested()
 				resume_audio()
 				if resume_gameplay_after_ad then
 					resume_gameplay_after_ad = false

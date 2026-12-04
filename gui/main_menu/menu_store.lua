@@ -59,6 +59,27 @@ local function offers()
 	return list
 end
 
+-- The portal may deliver the reward while the ad overlay is still closing; a small delayed
+-- redraw guarantees the shop and the wallet pick up the new balance on the next frame.
+local function refresh_soon(self)
+	local win = self.store
+	if not win then return end
+	if win.refresh_timer then
+		pcall(timer.cancel, win.refresh_timer)
+		win.refresh_timer = nil
+	end
+	local ok, handle = pcall(timer.delay, 0.1, false, function()
+		win.refresh_timer = nil
+		if self.store then
+			M.refresh(self)
+			if self.on_changed then self.on_changed() end
+		end
+	end)
+	if ok then
+		win.refresh_timer = handle
+	end
+end
+
 local function on_free(self)
 	if daily_rewards.ad_coins_left() <= 0 then
 		status(self, i18n.t("ui_daily_next"))
@@ -71,6 +92,7 @@ local function on_free(self)
 			if self.on_changed then self.on_changed() end
 		end
 		M.refresh(self)
+		refresh_soon(self)
 	end)
 end
 
@@ -85,6 +107,7 @@ local function on_buy(self, offer)
 		status(self, i18n.t("ui_store_done"), kit.C.green)
 		if self.on_changed then self.on_changed() end
 		M.refresh(self)
+		refresh_soon(self)
 	end, function(reason)
 		self.store.busy = false
 		status(self, (reason == "cancelled") and "" or i18n.t("ui_store_failed"), kit.C.red)
@@ -157,6 +180,31 @@ function M.paywall(self, reason)
 	status(self, reason, kit.C.red)
 end
 
+-- While the shop is open, keep the visible text in sync with the profile: portals can deliver
+-- rewards/currency changes without a UI event, so a light 10 Hz redraw acts as a safety net.
+local function stop_tick(self)
+	local win = self.store
+	if win and win.tick_timer then
+		pcall(timer.cancel, win.tick_timer)
+		win.tick_timer = nil
+	end
+end
+
+local function start_tick(self)
+	local win = self.store
+	if not win then return end
+	stop_tick(self)
+	local ok, handle = pcall(timer.delay, 0.1, true, function()
+		if gui.is_enabled(win.root) then
+			M.refresh(self)
+			if self.on_changed then self.on_changed() end
+		end
+	end)
+	if ok then
+		win.tick_timer = handle
+	end
+end
+
 function M.show(self, visible)
 	gui.set_enabled(self.store.root, visible)
 	if visible then
@@ -164,12 +212,15 @@ function M.show(self, visible)
 		status(self, "")
 		M.refresh(self)
 		kit.pop_in(self.store.panel)
+		start_tick(self)
 		-- Prices come from the platform catalog; redraw once they arrive
 		sdk.refresh_catalog(function()
 			if gui.is_enabled(self.store.root) then
 				M.refresh(self)
 			end
 		end)
+	else
+		stop_tick(self)
 	end
 end
 
