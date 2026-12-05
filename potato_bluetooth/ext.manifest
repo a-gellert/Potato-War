@@ -1,0 +1,3 @@
+# Potato War Bluetooth Classic (RFCOMM) transport.
+# The C++ symbol below must match the first argument of DM_DECLARE_EXTENSION.
+name: "PotatoBluetooth"

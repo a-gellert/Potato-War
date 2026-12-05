@@ -9,16 +9,17 @@ local menu_home = require("gui.main_menu.menu_home")
 local menu_settings = require("gui.main_menu.menu_settings")
 local menu_shop = require("gui.main_menu.menu_shop")
 local menu_lobby = require("gui.main_menu.menu_lobby")
+local menu_net = require("gui.main_menu.menu_net")
 local menu_upgrades = require("gui.main_menu.menu_upgrades")
 local menu_daily = require("gui.main_menu.menu_daily")
 local menu_store = require("gui.main_menu.menu_store")
 local daily_rewards = require("lua_modules.daily_rewards")
 local player_profile = require("lua_modules.player_profile")
-
 local WINDOWS = {
 	settings = menu_settings,
 	shop = menu_shop,
 	lobby = menu_lobby,
+	net = menu_net,
 	upgrades = menu_upgrades,
 	daily = menu_daily,
 	store = menu_store,
@@ -94,7 +95,14 @@ function init(self)
 	menu_lobby.build(self, close, function(config)
 		open_window(self, nil)
 		msg.post(".", "disable")
-		msg.post("/main#main", "start_battle", config)
+		if not config.is_net then
+			msg.post("/main#main", "start_battle", config)
+		end
+	end, function()
+		open_window(self, "net")
+	end)
+	menu_net.build(self, function()
+		open_window(self, "lobby")
 	end)
 
 	self.on_language_changed = function()
@@ -113,6 +121,10 @@ end
 
 function update(self, dt)
 	self.ui:update(dt)
+	local mod = self.window and WINDOWS[self.window]
+	if mod and mod.update then
+		mod.update(self, dt)
+	end
 end
 
 function on_message(self, message_id, message, sender)
@@ -135,6 +147,10 @@ function on_message(self, message_id, message, sender)
 		menu_home.refresh(self)
 		menu_settings.refresh(self)
 		maybe_daily(self)
+	elseif message_id == hash("net_started") then
+		-- The Bluetooth handshake finished: close the lobby/discovery windows before the HUD shows
+		open_window(self, nil)
+		msg.post(".", "disable")
 	elseif message_id == hash("hide") then
 		msg.post(".", "disable")
 	elseif message_id == hash("escape_pressed") then

@@ -5,6 +5,7 @@
 local kit = require("lua_modules.ui_kit")
 local i18n = require("lua_modules.i18n")
 local constants = require("lua_modules.constants")
+local game_state = require("lua_modules.game_state")
 
 local M = {}
 
@@ -66,11 +67,11 @@ function M.show(self, title, sub, color)
 end
 
 function M.show_turn(self, team)
-	if team == constants.TEAM_BLUE then
-		M.show(self, i18n.t("turn_your"), "", BLUE)
-	else
-		M.show(self, i18n.t("turn_enemy"), "", RED)
-	end
+	-- Over Bluetooth the local side may be the red team; non-net matches treat blue as the player
+	local my_team = game_state.net_team or constants.TEAM_BLUE
+	local is_mine = (team == my_team)
+	local color = (team == constants.TEAM_BLUE) and BLUE or RED
+	M.show(self, i18n.t(is_mine and "turn_your" or "turn_enemy"), "", color)
 end
 
 function M.show_fight(self)

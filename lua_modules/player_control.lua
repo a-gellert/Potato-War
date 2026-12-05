@@ -12,7 +12,7 @@ local M = {}
 local TOUCH_HOLD_TIME = 0.25
 
 local function is_player_turn()
-	return game_state.state == constants.STATE_TURN_ACTIVE and not game_state.is_bot_turn()
+	return game_state.is_local_turn()
 end
 
 function M.is_player_turn()

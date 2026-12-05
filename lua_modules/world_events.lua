@@ -76,8 +76,10 @@ function M.update(self, dt)
 	local is_battle_running = (game_state.state == constants.STATE_TURN_ACTIVE
 		or game_state.state == constants.STATE_ACTION
 		or game_state.state == constants.STATE_SETTLING)
-	-- Outdoor battles only; the training ground stays calm
-	if not is_battle_running or self.current_terrain_preset == "cavern" or game_state.mode == constants.MODE_TUTORIAL then
+	-- Outdoor battles only; the training ground stays calm. Bluetooth duels skip timed events:
+	-- they would roll independently on both phones and drift the match state apart.
+	if not is_battle_running or self.current_terrain_preset == "cavern"
+		or game_state.mode == constants.MODE_TUTORIAL or game_state.net ~= nil then
 		return
 	end
 	update_airship(self, dt)

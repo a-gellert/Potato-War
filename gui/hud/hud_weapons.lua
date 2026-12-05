@@ -130,8 +130,7 @@ end
 function M.update_panels(self)
 	pcall(function()
 		-- Hidden while paused: ui_manager checks hold buttons before the pause dimmer can swallow a touch
-		local is_player_turn = not game_state.is_bot_turn() and game_state.state == constants.STATE_TURN_ACTIVE
-			and not self.is_pause_open
+		local is_player_turn = game_state.is_local_turn() and not self.is_pause_open
 
 		gui.set_enabled(gui.get_node("touch_controls"), is_player_turn and self.is_touch_screen)
 		gui.set_enabled(gui.get_node("touch_jump"), is_player_turn and self.is_touch_screen)

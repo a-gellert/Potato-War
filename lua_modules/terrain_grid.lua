@@ -561,7 +561,7 @@ end
 -- Terrain Preset Generators (Domain-warped & noise-rich)
 ---------------------------------------------------------
 
-function M.generate(preset_type, campaign_level, is_defense)
+function M.generate(preset_type, campaign_level, is_defense, forced_seed)
 	preset_type = preset_type or "hills"
 	local all_presets = {
 		"hills", "floating_islands", "canyon_bridge", "cavern", "swiss_cheese",
@@ -580,7 +580,8 @@ function M.generate(preset_type, campaign_level, is_defense)
 		M.grid[i] = 0
 	end
 
-	local seed = math.random(1, 99999)
+	-- A Bluetooth match passes the host's seed so both devices build the identical arena.
+	local seed = forced_seed or math.random(1, 99999)
 	M.seed = seed
 	M.carved = {}
 

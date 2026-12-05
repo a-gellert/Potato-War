@@ -1,12 +1,14 @@
-# Great Potato War — Regional ASO Localization Pack (Top 30 Languages)
+# Great Potato War — Regional ASO Localization Pack (Top 40 Languages)
 
 > **Product:** Great Potato War (`com.turnbased.artillery.potato.war`)  
 > **Primary Store:** Google Play (также совместимо с App Store Connect через поля Keywords ≤ 100 символов)  
-> **Compliance:** Без упоминания брендов-конкурентов, без запрещённых слов в Title/Short Description (`Free`, `#1`, `Best`, `Top`), без эмодзи в Title, без переспама ключами.
+> **Compliance:** Без упоминания брендов-конкурентов, без запрещённых слов в Title/Short Description (`Free`, `#1`, `Best`, `Top`), без эмодзи в Title, без переспама ключами.  
+> **Bluetooth:** во всех 40 локалях в **Keywords** добавлен Bluetooth-ключ, а в **Full Description** — отдельный пункт о дуэлях по Bluetooth (Android). В iOS-сборке режим пока недоступен.  
+> **Top 40:** добавлены `hu-HU`, `el-GR`, `bg-BG`, `sr`, `hr`, `sk-SK`, `he`, `lt`, `lv`, `et`.
 
 ---
 
-## Сводная таблица локалей (Top 30)
+## Сводная таблица локалей (Top 40)
 
 | # | Locale | Язык / Регион | Ключевой региональный фокус |
 |---:|---|---|---|
@@ -40,6 +42,16 @@
 | 28 | `fi-FI` | Suomi | *Vuoropohjainen tykistöpeli*, *ritsa*, *tuhoutuva maasto*, *kaksinpeli ilman nettiä* |
 | 29 | `cs-CZ` | Čeština | *Tahová 2D střílečka*, *prak*, *zničitelný terén*, *offline pro 2 hráče* |
 | 30 | `ro` | Română | *Shooter 2D pe ture*, *praștie*, *teren destructibil*, *fără internet*, *2 jucători* |
+| 31 | `hu-HU` | Magyar (Magyarország) | *Körökre épülő 2D lövölde*, *csúzli*, *rombolható terep*, *2 játékos offline*, *Bluetooth-párbaj* |
+| 32 | `el-GR` | Ελληνικά (Ελλάδα) | *Πυροβολικό με σειρά*, *σφεντόνα*, *καταστροφή εδάφους*, *2 παίκτες offline*, *Bluetooth* |
+| 33 | `bg-BG` | Български (България) | *2D артилерия с ходове*, *прашка*, *разрушим терен*, *2 играчи офлайн*, *Bluetooth дуели* |
+| 34 | `sr` | Српски (Србија) | *Потезна 2D артилерија*, *праћка*, *уништив терен*, *2 играча офлајн*, *Bluetooth дуели* |
+| 35 | `hr` | Hrvatski (Hrvatska) | *Potezna 2D artiljerija*, *praćka*, *uništiv teren*, *2 igrača offline*, *Bluetooth dvoboji* |
+| 36 | `sk-SK` | Slovenčina (Slovensko) | *Ťahová 2D strieľačka*, *prak*, *ničiteľný terén*, *2 hráči offline*, *Bluetooth súboje* |
+| 37 | `he` | עברית (ישראל) | *תותחנות*, *רוגטקה*, *הרס שטח*, *2 שחקנים אופליין*, *דו-קרבות בלוטות׳* |
+| 38 | `lt` | Lietuvių (Lietuva) | *Ėjimais paremta 2D artilerija*, *šaudyklė*, *naikinamas reljefas*, *2 žaidėjai offline*, *„Bluetooth“ dvikovos* |
+| 39 | `lv` | Latviešu (Latvija) | *Gājienos balstīta 2D artilērija*, *linga*, *iznīcināma vide*, *2 spēlētāji bez interneta*, *Bluetooth divcīņas* |
+| 40 | `et` | Eesti (Eesti) | *Käigupõhine 2D suurtükivägi*, *kada*, *purustatav maastik*, *2 mängijat offline*, *Bluetooth duellid* |
 
 ---
 
@@ -57,12 +69,12 @@ Great Potato War: 2D Artillery
 Turn-based 2D shooter! Destroy terrain in offline 2 player slingshot battles
 ```
 
-**Keywords** (`98/100`)
+**Keywords** (`99/100`)
 ```text
-artillery,turn based,2d shooter,slingshot,destructible terrain,offline,2 player,ballistic,tactical
+artillery,turn based,2d shooter,slingshot,destructible terrain,offline,2 player,ballistic,bluetooth
 ```
 
-**Full Description** (`1704/4000`)
+**Full Description** (`1792/4000`)
 ```text
 Ready for the most explosive vegetable warfare? Welcome to Great Potato War!
 
@@ -74,6 +86,7 @@ Do you love classic turn-based artillery games, ballistic trajectory shooters, a
 ● Wacky & Explosive Arsenal: Unlock bazookas, cluster bombs, potato masher grenades, sniper rifles, dynamite, landmines, and devastating airstrikes.
 ● Hilarious Physics & Recoil Jumps: Use weapon recoil for tactical rocket-jumps! Watch enemy potatoes bounce, panic, and fly across the map.
 ● Campaign & 2 Player Hotseat Mode: Beat tactical missions against smart AI bots or challenge a friend in 2 player games on one device!
+● Bluetooth Duels: Pair two nearby phones and battle 1v1 — no internet or Wi-Fi needed.
 ● Play Offline Anywhere: Enjoy turn-based battles with no Wi-Fi needed — optimized for fast loading on any phone.
 ● Squad Customization: Equip your potato soldiers with military helmets, berets, glasses, and unique skins.
 
@@ -96,12 +109,12 @@ Great Potato War: 2D Shooter
 Turn-based 2D artillery! Wreck destructible islands in offline pass-and-play
 ```
 
-**Keywords** (`93/100`)
+**Keywords** (`95/100`)
 ```text
-artillery,pass and play,turn based,2d shooter,slingshot,offline,2 player,destructible,physics
+artillery,pass and play,turn based,2d shooter,slingshot,offline,2 player,destructible,bluetooth
 ```
 
-**Full Description** (`1739/4000`)
+**Full Description** (`1830/4000`)
 ```text
 Ready for the most explosive spud warfare? Welcome to Great Potato War!
 
@@ -113,6 +126,7 @@ If you love classic turn-based artillery games, ballistic trajectory shooters, a
 ● Wacky & Explosive Arsenal: Unlock bazookas, cluster bombs, potato masher grenades, sniper rifles, dynamite, landmines, and devastating airstrikes.
 ● Hilarious Physics & Recoil Jumps: Use weapon recoil for tactical rocket-jumps! Watch enemy spuds bounce, panic, and fly across the map.
 ● Campaign & 2 Player Pass-and-Play: Outsmart clever AI bots in tactical missions or challenge a mate in offline 2 player battles on one device!
+● Bluetooth Duels: Pair up two nearby phones and battle 1v1 — no internet or Wi-Fi needed.
 ● Play Offline Anywhere: Jump into turn-based battles with no Wi-Fi needed — built for quick loading on any mobile.
 ● Squad Customisation: Kit out your potato soldiers with military helmets, berets, glasses, and unique skins.
 
@@ -135,12 +149,12 @@ Great Potato War: Guerra 2D
 ¡Shooter 2D por turnos! Destruye islas en duelos de 2 jugadores sin internet
 ```
 
-**Keywords** (`95/100`)
+**Keywords** (`99/100`)
 ```text
-guerra de papas,shooter 2d,por turnos,resortera,sin internet,2 jugadores,artilleria,destruccion
+guerra de papas,shooter 2d,por turnos,resortera,sin internet,2 jugadores,artilleria,juego bluetooth
 ```
 
-**Full Description** (`1837/4000`)
+**Full Description** (`1935/4000`)
 ```text
 ¿Listo para la guerra vegetal más explosiva? ¡Bienvenido a Great Potato War!
 
@@ -152,6 +166,7 @@ guerra de papas,shooter 2d,por turnos,resortera,sin internet,2 jugadores,artille
 ● Arsenal Loco y Explosivo: Desbloquea bazucas, bombas de racimo, granadas trituradoras, rifles de francotirador, dinamita, minas terrestres y ataques aéreos devastadores.
 ● Física Divertida y Saltos con Retroceso: ¡Usa el retroceso de las armas para hacer rocket-jumps tácticos! Mira cómo las papas enemigas rebotan, entran en pánico y salen volando por el mapa.
 ● Campaña y Modo 2 Jugadores en un Celular: Supera misiones tácticas contra bots inteligentes o reta a un amigo en partidas de 2 jugadores en el mismo dispositivo.
+● Duelos por Bluetooth: Empareja dos celulares cercanos y juega 1 contra 1 sin internet ni Wi-Fi.
 ● Juega Offline Sin Internet: Disfruta batallas por turnos sin necesidad de Wi-Fi, optimizado para cargar rápido en cualquier celular.
 ● Personaliza tu Escuadrón: Equipa a tus soldados papa con cascos militares, boinas, lentes y aspectos únicos.
 
@@ -174,12 +189,12 @@ Great Potato War: Artillería
 ¡Shooter 2D por turnos! Destruye el terreno en duelos de 2 jugadores offline
 ```
 
-**Keywords** (`97/100`)
+**Keywords** (`99/100`)
 ```text
-patatas,tirachinas,artilleria,por turnos,shooter 2d,sin conexion,2 jugadores,terreno destructible
+patatas,tirachinas,artilleria,por turnos,shooter 2d,sin conexion,2 jugadores,bluetooth,destructible
 ```
 
-**Full Description** (`1907/4000`)
+**Full Description** (`2003/4000`)
 ```text
 ¿Listo para la guerra vegetal más explosiva? ¡Bienvenido a Great Potato War!
 
@@ -191,6 +206,7 @@ patatas,tirachinas,artilleria,por turnos,shooter 2d,sin conexion,2 jugadores,ter
 ● Arsenal Disparatado y Explosivo: Desbloquea bazucas, bombas de racimo, granadas machacapatatas, rifles de francotirador, dinamita, minas terrestres y ataques aéreos demoledores.
 ● Física Hilarante y Saltos con Retroceso: ¡Aprovecha el retroceso de tus armas para hacer saltos tácticos! Observa a las patatas rivales rebotar, entrar en pánico y volar por todo el mapa.
 ● Campaña y Modo 2 Jugadores en un Móvil: Supera misiones tácticas contra bots inteligentes o reta a un amigo en partidas locales para 2 jugadores en el mismo dispositivo.
+● Duelos por Bluetooth: Empareja dos móviles cercanos y juega 1 contra 1 sin internet ni Wi-Fi.
 ● Juega Sin Conexión Donde Quieras: Disfruta de combates por turnos sin Wi-Fi ni datos, optimizado para cargar al instante en cualquier móvil.
 ● Personalización del Escuadrón: Equipa a tus soldados patata con cascos militares, boinas, gafas y apariencias exclusivas.
 
@@ -213,12 +229,12 @@ Great Potato War: Artilharia
 Tiro 2D por turnos! Destrua o terreno em duelos de 2 jogadores sem internet
 ```
 
-**Keywords** (`92/100`)
+**Keywords** (`94/100`)
 ```text
-batalha de batatas,tiro 2d,por turnos,estilingue,sem internet,offline,2 jogadores,artilharia
+batalha de batatas,artilharia,tiro 2d,por turnos,estilingue,sem internet,2 jogadores,bluetooth
 ```
 
-**Full Description** (`1798/4000`)
+**Full Description** (`1896/4000`)
 ```text
 Pronto para a guerra vegetal mais explosiva de todas? Bem-vindo a Great Potato War!
 
@@ -230,6 +246,7 @@ Curte jogos clássicos de artilharia por turnos, tiro parabólico e física de d
 ● Arsenal Maluco e Explosivo: Desbloqueie bazucas, bombas de fragmentação, granadas esmagadoras, rifles sniper, dinamite, minas terrestres e ataques aéreos devastadores.
 ● Física Hilária e Saltos com Recuo: Use o coice das armas para fazer rocket-jumps táticos! Veja as batatas inimigas quicando, entrando em pânico e voando pelo mapa.
 ● Campanha e Modo 2 Jogadores Offline: Vença missões táticas contra bots inteligentes ou desafie um amigo em batalhas de 2 jogadores no mesmo celular!
+● Duelos por Bluetooth: Pareie dois celulares próximos e jogue 1 contra 1 sem internet nem Wi-Fi.
 ● Jogue Sem Internet em Qualquer Lugar: Curta combates por turnos sem precisar de Wi-Fi — otimizado para carregar rápido em qualquer aparelho.
 ● Personalização do Esquadrão: Equipe seus soldados batata com capacetes militares, boinas, óculos e visuais exclusivos.
 
@@ -252,12 +269,12 @@ Great Potato War: Artillerie
 Tir 2D au tour par tour ! Détruis le terrain à 2 joueurs hors ligne
 ```
 
-**Keywords** (`95/100`)
+**Keywords** (`97/100`)
 ```text
-artillerie,tour par tour,jeu de tir 2d,lance-pierre,hors ligne,sans wifi,2 joueurs,destructible
+artillerie,tour par tour,jeu de tir 2d,lance-pierre,hors ligne,sans wifi,2 joueurs,duel bluetooth
 ```
 
-**Full Description** (`1892/4000`)
+**Full Description** (`2001/4000`)
 ```text
 Prêt pour la guerre légumière la plus explosive ? Bienvenue dans Great Potato War !
 
@@ -269,6 +286,7 @@ Vous aimez les jeux d'artillerie classiques au tour par tour, les tirs balistiqu
 ● Arsenal Délirant et Explosif : Débloquez bazookas, bombes à fragmentation, grenades presse-purée, fusils de sniper, dynamite, mines terrestres et frappes aériennes dévastatrices.
 ● Physique Hilarante et Sauts au Recul : Exploitez le recul des armes pour des rocket-jumps tactiques ! Regardez les patates ennemies rebondir, paniquer et voler à travers la carte.
 ● Campagne et Mode 2 Joueurs sur un Écran : Triomphez de bots IA rusés en mission tactique ou défiez un ami à 2 joueurs sur le même téléphone !
+● Duels Bluetooth : Appariez deux téléphones proches et affrontez-vous en 1 contre 1 sans internet ni Wi-Fi.
 ● Jouez Hors Ligne Partout : Lancez des batailles au tour par tour sans Wi-Fi — optimisé pour démarrer vite sur n'importe quel mobile.
 ● Personnalisation de l'Escouade : Équipez vos soldats patates de casques militaires, bérets, lunettes et skins uniques.
 
@@ -291,12 +309,12 @@ Great Potato War: Artillerie
 Runden-Shooter 2D! Zerstöre Inseln im 2-Spieler-Duell – offline ohne WLAN
 ```
 
-**Keywords** (`91/100`)
+**Keywords** (`100/100`)
 ```text
-artillerie,rundenbasiert,2d shooter,zerstörbar,schleuder,offline,2 spieler,ballistik,taktik
+artillerie,rundenbasiert,2d shooter,zerstörbar,schleuder,offline,2 spieler,ballistik,bluetooth-duell
 ```
 
-**Full Description** (`1927/4000`)
+**Full Description** (`2036/4000`)
 ```text
 Bereit für die explosivste Gemüseschlacht aller Zeiten? Willkommen bei Great Potato War!
 
@@ -308,6 +326,7 @@ Du liebst klassische rundenbasierte Artillerie-Spiele, ballistische Flugbahn-Sho
 ● Verrücktes & Explosives Arsenal: Schalte Bazookas, Streubomben, Kartoffelstampfer-Granaten, Scharfschützengewehre, Dynamit, Landminen und verheerende Luftschläge frei.
 ● Urkomische Physik & Rückstoß-Sprünge: Nutze den Waffenrückstoß für taktische Rocket-Jumps! Sieh zu, wie gegnerische Kartoffeln abprallen, in Panik geraten und über die Karte fliegen.
 ● Kampagne & 2-Spieler-Modus an einem Gerät: Meistere taktische Missionen gegen clevere KI-Bots oder fordere Freunde im Offline-2-Spieler-Duell auf einem Smartphone heraus!
+● Bluetooth-Duelle: Kopple zwei Smartphones in der Nähe und kämpfe 1 gegen 1 – ganz ohne Internet oder WLAN.
 ● Überall Offline Spielen: Genieße rundenbasierte Gefechte ganz ohne WLAN – optimiert für blitzschnelle Ladezeiten auf jedem Handy.
 ● Trupp-Anpassung: Rüste deine Kartoffel-Soldaten mit Militärhelmen, Baretts, Brillen und einzigartigen Skins aus.
 
@@ -330,12 +349,12 @@ Great Potato War: Artiglieria
 Sparatutto 2D a turni! Distruggi isole e sfida un amico offline in 2 giocatori
 ```
 
-**Keywords** (`92/100`)
+**Keywords** (`99/100`)
 ```text
-artiglieria,a turni,sparatutto 2d,fionda,terreno distruttibile,offline,2 giocatori,balistica
+artiglieria,a turni,sparatutto 2d,fionda,terreno distruttibile,offline,2 giocatori,duello bluetooth
 ```
 
-**Full Description** (`1882/4000`)
+**Full Description** (`1975/4000`)
 ```text
 Pronto per la guerra vegetale più esplosiva di sempre? Benvenuto in Great Potato War!
 
@@ -347,6 +366,7 @@ Ami i classici giochi di artiglieria a turni, gli sparatutto a traiettoria balis
 ● Arsenale Folle ed Esplosivo: Sblocca bazooka, bombe a grappolo, granate schiacciapatate, fucili da cecchino, dinamite, mine antiuomo e devastanti attacchi aerei.
 ● Fisica Esilarante e Salti col Rinculo: Sfrutta il rinculo delle armi per rocket-jump tattici! Guarda le patate nemiche rimbalzare, andare nel panico e volare per la mappa.
 ● Campagna e Modalità 2 Giocatori Locale: Completa missioni tattiche contro bot IA intelligenti o sfida un amico in partite a 2 giocatori sullo stesso dispositivo!
+● Duelli Bluetooth: Abbina due telefoni vicini e sfidati 1 contro 1 senza internet né Wi-Fi.
 ● Gioca Offline Ovunque: Divertiti con battaglie a turni senza Wi-Fi, ottimizzate per caricamenti rapidi su qualsiasi telefono.
 ● Personalizzazione della Squadra: Equipaggia i tuoi soldati patata con elmetti militari, baschi, occhiali e skin uniche.
 
@@ -369,12 +389,12 @@ Great Potato War: Артиллерия
 Пошаговый 2D шутер на двоих! Разрушай острова и играй без интернета
 ```
 
-**Keywords** (`89/100`)
+**Keywords** (`99/100`)
 ```text
-артиллерия,пошаговый,шутер 2д,на двоих,без интернета,оффлайн,рогатка,разрушаемость,физика
+артиллерия,пошаговый,шутер 2д,на двоих,без интернета,оффлайн,рогатка,разрушаемость,bluetooth,блютус
 ```
 
-**Full Description** (`1619/4000`)
+**Full Description** (`1712/4000`)
 ```text
 Готовы к самой взрывной овощной войне? Добро пожаловать в Great Potato War!
 
@@ -386,6 +406,7 @@ Great Potato War: Артиллерия
 ● Безумный и мощный арсенал: Открывайте базуки, кассетные бомбы, гранаты-толкушки, снайперские винтовки, динамит, мины и сокрушительные авиаудары.
 ● Улётная физика и рокет-джампы: Используйте отдачу оружия для тактических прыжков! Наблюдайте, как вражеские картошки отлетают, паникуют и кувыркаются по карте.
 ● Кампания и игра на двоих на одном экране: Проходите миссии против умных ботов или сразитесь с другом в режиме 2 игроков на одном телефоне!
+● Дуэли по Bluetooth: Сопрягите два телефона рядом и сразитесь 1 на 1 без интернета и Wi-Fi.
 ● Офлайн где угодно: Пошаговые битвы работают без интернета и Wi-Fi — быстрая загрузка на любом смартфоне.
 ● Кастомизация отряда: Надевайте на своих бойцов военные каски, береты, очки и крутые скины.
 
@@ -408,12 +429,12 @@ Great Potato War: Артилерія
 Покроковий 2D-шутер на двох! Руйнуй острови та грай офлайн без інтернету
 ```
 
-**Keywords** (`83/100`)
+**Keywords** (`93/100`)
 ```text
-артилерія,покрокова,шутер 2д,на двох,без інтернету,офлайн,рогатка,руйнування,фізика
+артилерія,покрокова,шутер 2д,на двох,без інтернету,офлайн,рогатка,руйнування,bluetooth,блютуз
 ```
 
-**Full Description** (`1641/4000`)
+**Full Description** (`1735/4000`)
 ```text
 Готові до найвибуховішої овочевої війни? Ласкаво просимо до Great Potato War!
 
@@ -425,6 +446,7 @@ Great Potato War: Артилерія
 ● Божевільний вибуховий арсенал: Відкривайте базуки, касетні бомби, гранати-товкачки, снайперські гвинтівки, динаміт, міни та нищівні авіаудари.
 ● Весела фізика та стрибки віддачею: Використовуйте віддачу зброї для тактичних рокет-джампів! Дивіться, як ворожа картопля підстрибує, панікує й летить через усю мапу.
 ● Кампанія та гра на двох на одному пристрої: Проходьте тактичні місії проти розумних ботів або кидайте виклик другу на одному смартфоні!
+● Дуелі по Bluetooth: З'єднайте два телефони поблизу та бийтеся 1 на 1 без інтернету й Wi-Fi.
 ● Грайте офлайн будь-де: Покрокові битви без Wi-Fi та інтернету — швидке завантаження на кожному телефоні.
 ● Налаштування загону: Одягайте своїх бійців у військові каски, берети, окуляри та унікальні скіни.
 
@@ -447,12 +469,12 @@ Great Potato War: Artyleria
 Turowa strzelanka 2D! Niszcz teren w bitwach offline dla 2 graczy
 ```
 
-**Keywords** (`89/100`)
+**Keywords** (`87/100`)
 ```text
-artyleria,turowa,strzelanka 2d,proca,zniszczalny teren,offline,2 graczy,balistyka,taktyka
+artyleria,turowa,strzelanka 2d,proca,zniszczalny teren,offline,2 graczy,przez bluetooth
 ```
 
-**Full Description** (`1672/4000`)
+**Full Description** (`1769/4000`)
 ```text
 Gotowy na najbardziej wybuchową wojnę warzywną? Witaj w Great Potato War!
 
@@ -464,6 +486,7 @@ Uwielbiasz klasyczne turowe gry artyleryjskie, strzelanki balistyczne i chaotycz
 ● Szalony i wybuchowy arsenał: Odblokuj bazooki, bomby kasetowe, granaty tłuczki, karabiny snajperskie, dynamit, miny lądowe i niszczycielskie naloty.
 ● Zabawna fizyka i skoki z odrzutu: Wykorzystaj odrzut broni do taktycznych rocket-jumpów! Patrz, jak wrogie ziemniaki odbijają się, panikują i lecą przez całą mapę.
 ● Kampania i tryb 2 graczy na jednym ekranie: Pokonuj taktyczne misje przeciwko sprytnym botom AI lub zmierz się ze znajomym na jednym telefonie!
+● Pojedynki przez Bluetooth: Połącz dwa pobliskie telefony i walcz 1 na 1 bez internetu i Wi-Fi.
 ● Graj offline wszędzie: Rozgrywaj turowe bitwy bez Wi-Fi i internetu — błyskawiczne ładowanie na każdym smartfonie.
 ● Personalizacja oddziału: Wyposaż swoich ziemniaczanych żołnierzy w hełmy wojskowe, berety, okulary i unikalne skórki.
 
@@ -486,12 +509,12 @@ Great Potato War: 2D Savaş
 Sıra tabanlı 2D nişancı! Araziyi yok et, internetsiz 2 kişilik oyna
 ```
 
-**Keywords** (`90/100`)
+**Keywords** (`100/100`)
 ```text
-sıra tabanlı,2d nişancı,2 kişilik,internetsiz,sapan,yıkılabilir arazi,topçu,patates savaşı
+sıra tabanlı,2d nişancı,2 kişilik,internetsiz,sapan,yıkılabilir arazi,topçu,patates savaşı,bluetooth
 ```
 
-**Full Description** (`1694/4000`)
+**Full Description** (`1789/4000`)
 ```text
 En patlayıcı sebze savaşına hazır mısın? Great Potato War'a hoş geldin!
 
@@ -503,6 +526,7 @@ Klasik sıra tabanlı topçu oyunlarını, balistik yörünge nişancılarını 
 ● Çılgın ve Patlayıcı Cephanelik: Bazukalar, misket bombaları, patates ezici el bombaları, keskin nişancı tüfekleri, dinamit, kara mayınları ve yıkıcı hava saldırıları aç.
 ● Komik Fizik ve Geri Tepme Zıplamaları: Taktiksel roket zıplamaları için silah geri tepmesini kullan! Düşman patateslerin sekmesini, paniklemesini ve haritada uçuşunu izle.
 ● Sefer ve Tek Cihazda 2 Kişilik Mod: Akıllı yapay zeka botlarına karşı görevleri tamamla ya da aynı telefonda arkadaşına karşı 2 kişilik kapış!
+● Bluetooth Düelloları: Yakındaki iki telefonu eşleştir ve internetsiz, Wi-Fi'sız 1'e 1 kapış.
 ● Her Yerde İnternetsiz Oyna: Wi-Fi gerekmeden sıra tabanlı savaşların tadını çıkar — her telefonda hızlı açılış için optimize edildi.
 ● Tim Özelleştirme: Patates askerlerini askeri kasklar, bereler, gözlükler ve özel görünümlerle donat.
 
@@ -525,12 +549,12 @@ Great Potato War: حرب البطاطس
 تصويب 2D بالأدوار! دمّر التضاريس في معارك لاعبين بدون إنترنت
 ```
 
-**Keywords** (`78/100`)
+**Keywords** (`96/100`)
 ```text
-حرب البطاطس,تصويب,بالأدوار,منجنيق,بدون نت,اوفلاين,لاعبين,تدمير التضاريس,فيزياء
+حرب البطاطس,تصويب,بالأدوار,منجنيق,بدون نت,اوفلاين,لاعبين,تدمير التضاريس,فيزياء,بلوتوث,لعب بلوتوث
 ```
 
-**Full Description** (`1501/4000`)
+**Full Description** (`1576/4000`)
 ```text
 هل أنت مستعد لأكثر حرب خضروات انفجارًا وإثارة؟ مرحبًا بك في Great Potato War!
 
@@ -542,6 +566,7 @@ Great Potato War: حرب البطاطس
 ● ترسانة مجنونة ومتفجرة: افتح قاذفات البازوكا، القنابل العنقودية، قنابل هرس البطاطس، بنادق القنص، الديناميت، الألغام الأرضية، والغارات الجوية المدمرة.
 ● فيزياء مضحكة وقفزات الارتداد: استغل ارتداد الأسلحة للقفز التكتيكي بالصواريخ! شاهد بطاطس العدو ترتد وتهلع وتطير في أرجاء الخريطة.
 ● طور الحملة ولعب ثنائي على نفس الجهاز: اهزم روبوتات الذكاء الاصطناعي في مهمات تكتيكية أو تحدَّ صديقك في مباريات لاعبين اثنين على هاتف واحد!
+● مبارزات بلوتوث: اربط هاتفين قريبين وتنافس 1 ضد 1 بدون إنترنت أو واي فاي.
 ● العب أوفلاين في أي مكان: استمتع بمعارك الأدوار بدون إنترنت أو واي فاي، مع أداء سريع وخفيف على جميع الهواتف.
 ● تخصيص الفرقة: جهّز جنود البطاطس بالخوذ العسكرية، القبعات، النظارات، والمظاهر الفريدة.
 
@@ -564,12 +589,12 @@ Great Potato War: ポテト砲撃戦
 ひっぱり操作のターン制2D砲撃バトル！地形を破壊して敵を落とせ・オフライン1台2人対戦対応
 ```
 
-**Keywords** (`75/100`)
+**Keywords** (`95/100`)
 ```text
-ひっぱり,砲撃,ターン制,2Dシューティング,地形破壊,弾道,オフライン,2人対戦,物理,ポテト,バズーカ,爆弾,スナイパー,戦術,風向き,アクション
+ひっぱり,砲撃,ターン制,2Dシューティング,地形破壊,弾道,オフライン,2人対戦,物理,ポテト,バズーカ,爆弾,スナイパー,戦術,風向き,アクション,Bluetooth対戦,ブルートゥース
 ```
 
-**Full Description** (`688/4000`)
+**Full Description** (`741/4000`)
 ```text
 ハチャメチャ爽快な野菜バトルが開戦！『Great Potato War』へようこそ！
 
@@ -581,6 +606,7 @@ Great Potato War: ポテト砲撃戦
 ● 個性豊かでド派手な武器庫：バズーカ、クラスター爆弾、ポテトマッシャー手榴弾、スナイパーライフル、ダイナマイト、地雷、空爆まで続々アンロック！
 ● 爆笑の物理挙動＆反動ジャンプ：武器の反動を使ったロケットジャンプで戦術的に移動！敵ポテトが跳ねて吹っ飛ぶカオスな動きは必見。
 ● キャンペーン＆1台で2人対戦：賢いAIボットに挑む作戦ミッションと、スマホ1台を交互に使うオフライン2人対戦を搭載！
+● Bluetooth対戦：近くの2台のスマホをペアリングして、ネットもWi-Fiもなしで1対1バトル！
 ● オフラインでいつでも遊べる：Wi-Fi不要のターン制バトル。どのスマホでもサクサク快適起動。
 ● 部隊カスタマイズ：軍用ヘルメットやベレー帽、サングラス、限定スキンでポテト兵士を自在にコーデ。
 
@@ -603,12 +629,12 @@ Great Potato War: 감자 포격전
 지형을 부수는 턴제 2D 포격 슈팅! 와이파이 없이 즐기는 1기기 2인용 오프라인 대전
 ```
 
-**Keywords** (`69/100`)
+**Keywords** (`82/100`)
 ```text
-턴제,포격,슈팅,지형파괴,각도,바람,슬링샷,오프라인,2인용,물리,감자전쟁,바주카,폭탄,스나이퍼,전략,로켓,로컬대전,탄도,2D
+턴제,포격,슈팅,지형파괴,각도,바람,슬링샷,오프라인,2인용,물리,감자전쟁,바주카,폭탄,스나이퍼,전략,로켓,로컬대전,탄도,2D,블루투스 대전,블루투스
 ```
 
-**Full Description** (`901/4000`)
+**Full Description** (`952/4000`)
 ```text
 세상에서 가장 화끈한 채소 전쟁이 시작된다! Great Potato War에 오신 것을 환영합니다!
 
@@ -620,6 +646,7 @@ Great Potato War: 감자 포격전
 ● 유쾌하고 강력한 화력 무기: 바주카, 집속탄, 감자 으깨기 수류탄, 저격소총, 다이너마이트, 지뢰, 공습까지 다양한 폭발 무기를 해금하세요.
 ● 빵 터지는 물리 & 반동 점프: 무기 반동으로 전술적인 로켓 점프를 구사하세요! 적 감자들이 튕기고 당황하며 맵을 날아다니는 모습을 감상할 수 있습니다.
 ● 캠페인 & 한 기기 2인 로컬 대전: 똑똑한 AI 봇과 맞서는 전술 미션은 물론, 스마트폰 한 대로 친구와 번갈아 즐기는 2인 대전 지원!
+● 블루투스 대전: 가까운 두 스마트폰을 페어링해 인터넷이나 Wi-Fi 없이 1대1 대결!
 ● 언제 어디서나 오프라인 플레이: 와이파이 없이도 빠른 로딩으로 쾌적하게 턴제 전투를 즐길 수 있습니다.
 ● 부대 커스터마이징: 군용 헬멧, 베레모, 선글라스와 개성 넘치는 스킨으로 나만의 감자 병사를 꾸며 보세요.
 
@@ -642,12 +669,12 @@ Great Potato War: 馬鈴薯大戰
 回合制2D彈道砲戰！彈弓瞄準炸毀浮空島地形，免網路單機遊玩、支援雙人同機對戰
 ```
 
-**Keywords** (`68/100`)
+**Keywords** (`76/100`)
 ```text
-馬鈴薯,回合制,彈道射擊,砲戰,地形破壞,彈弓,離線單機,雙人對戰,物理,2D射擊,火箭砲,手榴彈,狙擊,戰術,免網路,爆破,風向,多人
+馬鈴薯,回合制,彈道射擊,砲戰,地形破壞,彈弓,離線單機,雙人對戰,物理,2D射擊,火箭砲,手榴彈,狙擊,戰術,免網路,爆破,風向,多人,藍牙對戰,藍牙
 ```
 
-**Full Description** (`600/4000`)
+**Full Description** (`643/4000`)
 ```text
 準備好迎接最爆笑又震撼的蔬菜大戰了嗎？歡迎來到《Great Potato War》！
 
@@ -659,6 +686,7 @@ Great Potato War: 馬鈴薯大戰
 ● 搞笑又強大的軍火庫：解鎖火箭砲、集束炸彈、馬鈴薯搗碎手榴彈、狙擊槍、炸藥、地雷與毀滅性空襲。
 ● 爆笑物理與後座力跳躍：善用武器後座力施展戰術火箭跳！看著敵方馬鈴薯被炸得四處彈跳、驚慌飛越整個地圖。
 ● 戰役關卡與雙人同機對戰：在戰術任務中擊敗聰明 AI 機器人，或在單一裝置上與好友展開雙人回合制對決！
+● 藍牙雙人對戰：配對兩支鄰近手機，免網路、免 Wi-Fi 即可 1 對 1 開打！
 ● 隨時離線單機暢玩：不需 Wi-Fi 與網路即可對戰，針對各類手機優化，載入飛快。
 ● 小隊外觀客製化：為你的馬鈴薯士兵裝備軍用鋼盔、貝雷帽、眼鏡與獨特造型。
 
@@ -681,12 +709,12 @@ Great Potato War: 土豆大作战
 回合制2D弹道炮战！拉弓瞄准炸毁地形，无需联网即可双人同屏激战
 ```
 
-**Keywords** (`66/100`)
+**Keywords** (`74/100`)
 ```text
-土豆战争,回合制,炮战,弹道射击,破坏地形,弹弓,离线单机,双人同屏,2D射击,物理,火箭筒,炸弹,狙击,战术,风向,单机游戏,爆破
+土豆战争,回合制,炮战,弹道射击,破坏地形,弹弓,离线单机,双人同屏,2D射击,物理,火箭筒,炸弹,狙击,战术,风向,单机游戏,爆破,蓝牙对战,蓝牙
 ```
 
-**Full Description** (`580/4000`)
+**Full Description** (`623/4000`)
 ```text
 准备好迎接最爆笑又炸裂的蔬菜大战了吗？欢迎来到《Great Potato War》！
 
@@ -698,6 +726,7 @@ Great Potato War: 土豆大作战
 ● 搞怪高爆军火库：解锁火箭筒、集束炸弹、土豆泥手雷、狙击步枪、炸药、地雷以及毁灭性空袭。
 ● 欢乐物理与后坐力跳跃：利用武器后坐力完成战术火箭跳！看着敌方土豆手忙脚乱地弹飞到地图另一端。
 ● 战役闯关与双人同屏模式：在战术关卡中击败高智商 AI 机器人，或在一台手机上与好友来场线下双人对战！
+● 蓝牙双人对战：配对两台邻近手机，无需网络或 Wi-Fi 即可 1 对 1 开打！
 ● 随时随地离线单机：无需 Wi-Fi 也能畅享回合制战斗，加载迅速，适配各类手机。
 ● 个性化小队装扮：为你的土豆士兵搭配军用钢盔、贝雷帽、墨镜和炫酷皮肤。
 
@@ -720,12 +749,12 @@ Great Potato War: आलू युद्ध
 बारी-बारी वाला 2D शूटर! ज़मीन तोड़ें और बिना इंटरनेट 2 प्लेयर लड़ाई खेलें
 ```
 
-**Keywords** (`72/100`)
+**Keywords** (`92/100`)
 ```text
-आलू युद्ध,2D शूटर,ऑफलाइन गेम,2 प्लेयर,बिना इंटरनेट,गुलेल,तोप युद्ध,एक्शन
+आलू युद्ध,2D शूटर,ऑफलाइन गेम,2 प्लेयर,बिना इंटरनेट,गुलेल,तोप युद्ध,एक्शन,ब्लूटूथ गेम,ब्लूटूथ
 ```
 
-**Full Description** (`1636/4000`)
+**Full Description** (`1723/4000`)
 ```text
 सबसे धमाकेदार सब्ज़ी जंग के लिए तैयार हैं? Great Potato War में आपका स्वागत है!
 
@@ -737,6 +766,7 @@ Great Potato War: आलू युद्ध
 ● मज़ेदार और धमाकेदार हथियार: बाज़ूका, क्लस्टर बम, पोटैटो मैशर ग्रेनेड, स्नाइपर राइफल, डायनामाइट, लैंडमाइन और खतरनाक एयरस्ट्राइक अनलॉक करें।
 ● मज़ेदार फिजिक्स और रिकॉइल जंप: टैक्टिकल रॉकेट-जंप के लिए हथियार के झटके का इस्तेमाल करें! दुश्मन आलू सैनिकों को उछलते, घबराते और पूरे मैप में उड़ते देखें।
 ● कैंपेन और एक ही फोन पर 2 प्लेयर मोड: स्मार्ट AI बॉट्स के खिलाफ मिशन जीतें या एक ही डिवाइस पर दोस्त के साथ 2 प्लेयर मुकाबला खेलें!
+● ब्लूटूथ मुकाबला: पास के दो फोन पेयर करें और बिना इंटरनेट या Wi-Fi के 1 बनाम 1 खेलें।
 ● कहीं भी ऑफलाइन खेलें: बिना Wi-Fi और इंटरनेट के बारी-बारी वाली लड़ाइयों का मज़ा लें — हर फोन पर तेज़ी से लोड होने के लिए ऑप्टिमाइज़्ड।
 ● स्क्वाड कस्टमाइज़ेशन: अपने आलू सैनिकों को मिलिट्री हेलमेट, बेरे, चश्मे और खास स्किन्स पहनाएँ।
 
@@ -759,12 +789,12 @@ Great Potato War: Tembak 2D
 Tembak-tembakan 2D bergiliran! Hancurkan pulau & duel 2 pemain tanpa internet
 ```
 
-**Keywords** (`88/100`)
+**Keywords** (`98/100`)
 ```text
-perang kentang,tembak 2d,giliran,ketapel,hancurkan medan,offline,tanpa internet,2 pemain
+perang kentang,tembak 2d,giliran,ketapel,hancurkan medan,offline,tanpa internet,2 pemain,bluetooth
 ```
 
-**Full Description** (`1704/4000`)
+**Full Description** (`1801/4000`)
 ```text
 Siap menghadapi perang sayuran paling heboh? Selamat datang di Great Potato War!
 
@@ -776,6 +806,7 @@ Suka game artileri klasik berbasis giliran, tembak-tembakan lintasan balistik, d
 ● Gudang Senjata Kocak & Berdaya Ledak Tinggi: Buka bazoka, bom klaster, granat penghancur kentang, senapan sniper, dinamit, ranjau darat, hingga serangan udara dahsyat.
 ● Fisika Lucu & Lompatan Recoil: Manfaatkan hentakan senjata untuk rocket-jump taktis! Tonton kentang musuh terpental, panik, dan terbang melintasi peta.
 ● Mode Kampanye & 2 Pemain Satu HP: Selesaikan misi taktis melawan bot AI pintar atau tantang teman dalam duel 2 pemain di satu perangkat!
+● Duel Bluetooth: Pasangkan dua HP berdekatan dan bertarung 1 lawan 1 tanpa internet atau Wi-Fi.
 ● Main Offline di Mana Saja: Nikmati pertempuran bergiliran tanpa Wi-Fi dan tanpa kuota — ringan dan cepat dimuat di berbagai HP.
 ● Kustomisasi Pasukan: Dandanin prajurit kentangmu dengan helm militer, baret, kacamata, dan skin unik.
 
@@ -798,12 +829,12 @@ Great Potato War: Bắn Tọa Độ
 Bắn súng tọa độ 2D! Phá hủy địa hình & đấu 2 người offline không cần mạng
 ```
 
-**Keywords** (`81/100`)
+**Keywords** (`95/100`)
 ```text
-bắn súng tọa độ,canh góc,phá địa hình,2d,offline,không cần mạng,2 người,khoai tây
+bắn súng tọa độ,canh góc,phá địa hình,2d,offline,không cần mạng,2 người,khoai tây,đấu bluetooth
 ```
 
-**Full Description** (`1693/4000`)
+**Full Description** (`1788/4000`)
 ```text
 Sẵn sàng cho cuộc chiến rau củ bùng nổ nhất chưa? Chào mừng đến với Great Potato War!
 
@@ -815,6 +846,7 @@ Bạn yêu thích dòng game bắn súng tọa độ theo lượt, canh góc b�
 ● Kho Vũ Khí Bá Đạo & Siêu Nổ: Mở khóa bazooka, bom chùm, lựu đạn nghiền khoai, súng ngắm sniper, thuốc nổ TNT, mìn và không kích hủy diệt.
 ● Vật Lý Hài Hước & Nhảy Phản Lực: Tận dụng độ giật của súng để thực hiện cú rocket-jump chiến thuật! Xem lính khoai tây địch nảy tưng tưng, hoảng loạn và bay khắp bản đồ.
 ● Chiến Dịch & Chế Độ 2 Người Trên 1 Máy: Chinh phục các màn chiến thuật trước bot AI thông minh hoặc thách đấu bạn bè ở chế độ 2 người chơi chung một thiết bị!
+● Đấu Bluetooth: Ghép nối hai điện thoại gần nhau và đấu 1 đấu 1 không cần internet hay Wi-Fi.
 ● Chơi Offline Mọi Lúc Mọi Nơi: Chiến đấu theo lượt không cần Wi-Fi hay mạng — tối ưu tải cực nhanh trên mọi điện thoại.
 ● Tùy Chỉnh Biệt Đội: Trang bị cho chiến binh khoai tây mũ bảo hộ quân đội, mũ nồi, kính râm và nhiều skin độc đáo.
 
@@ -837,12 +869,12 @@ Liệu bạn có làm chủ được hướng gió và tung ra cú bắn thần 
 เกมยิง 2D ผลัดกันเล่น! ทำลายฉากและดวล 2 คนแบบออฟไลน์ไม่ใช้เน็ต
 ```
 
-**Keywords** (`80/100`)
+**Keywords** (`97/100`)
 ```text
-ยิงปืน 2D,ผลัดกันยิง,คำนวณลม,ทำลายฉาก,หนังสติ๊ก,ออฟไลน์,ไม่ใช้เน็ต,2 คน,มันฝรั่ง
+ยิงปืน 2D,ผลัดกันยิง,คำนวณลม,ทำลายฉาก,หนังสติ๊ก,ออฟไลน์,ไม่ใช้เน็ต,2 คน,มันฝรั่ง,ดวลบลูทูธ,บลูทูธ
 ```
 
-**Full Description** (`1397/4000`)
+**Full Description** (`1501/4000`)
 ```text
 พร้อมระเบิดความมันส์ในสงครามผักสุดป่วนหรือยัง? ยินดีต้อนรับสู่ Great Potato War!
 
@@ -854,6 +886,7 @@ Liệu bạn có làm chủ được hướng gió và tung ra cú bắn thần 
 ● คลังแสงสุดกวนและระเบิดตูมตาม: ปลดล็อกบาซูก้า ระเบิดลูกปราย ระเบิดมือบดมันฝรั่ง ปืนสไนเปอร์ ไดนาไมต์ กับระเบิด และการโจมตีทางอากาศสุดโหด
 ● ฟิสิกส์สุดฮาและท่ากระโดดแรงถีบ: ใช้แรงดีดของอาวุธทำ Rocket-Jump เชิงกลยุทธ์! ดูเจ้ามันฝรั่งฝั่งตรงข้ามเด้ง ตกใจ และปลิวว่อนทั่วแผนที่
 ● โหมดแคมเปญและเล่น 2 คนเครื่องเดียว: พิชิตภารกิจสู้กับบอท AI สุดฉลาด หรือท้าดวลเพื่อนในโหมด 2 คนบนมือถือเครื่องเดียวกัน!
+● ดวลบลูทูธ: จับคู่มือถือสองเครื่องที่อยู่ใกล้กันแล้วดวล 1 ต่อ 1 ได้โดยไม่ต้องใช้อินเทอร์เน็ตหรือ Wi-Fi
 ● เล่นออฟไลน์ได้ทุกที่: สนุกกับศึกผลัดกันเล่นแบบไม่ต้องใช้ Wi-Fi หรือเน็ต โหลดไวลื่นไหลบนมือถือทุกรุ่น
 ● แต่งตัวทีมมันฝรั่ง: สวมหมวกเหล็กทหาร หมวกเบเร่ต์ แว่นตา และสกินสุดเท่ให้พลรบของคุณ
 
@@ -876,12 +909,12 @@ Great Potato War: Tembak 2D
 Aksi tembak 2D ikut giliran! Musnahkan medan dalam duel 2 pemain luar talian
 ```
 
-**Keywords** (`89/100`)
+**Keywords** (`99/100`)
 ```text
-perang kentang,tembak 2d,ikut giliran,lastik,luar talian,tanpa internet,2 pemain,artileri
+perang kentang,tembak 2d,ikut giliran,lastik,luar talian,tanpa internet,2 pemain,artileri,bluetooth
 ```
 
-**Full Description** (`1771/4000`)
+**Full Description** (`1875/4000`)
 ```text
 Bersedia untuk perang sayuran paling meletup? Selamat datang ke Great Potato War!
 
@@ -893,6 +926,7 @@ Gemarkan permainan artileri klasik ikut giliran, tembakan balistik dan fizik kem
 ● Gudang Senjata Gila & Meletup: Buka kunci bazuka, bom kluster, bom tangan penumbuk kentang, senapang penembak tepat, dinamit, periuk api dan serangan udara dahsyat.
 ● Fizik Kelakar & Lompatan Anjalan: Gunakan anjalan senjata untuk rocket-jump taktikal! Saksikan kentang musuh melantun, panik dan terbang merentasi peta.
 ● Kempen & Mod 2 Pemain Satu Peranti: Tumpaskan bot AI pintar dalam misi taktikal atau cabar rakan anda dalam pertempuran 2 pemain pada satu telefon!
+● Duel Bluetooth: Gandingkan dua telefon berhampiran dan bertarung 1 lawan 1 tanpa internet atau Wi-Fi.
 ● Main Luar Talian Di Mana Sahaja: Nikmati pertempuran ikut giliran tanpa Wi-Fi — dioptimumkan untuk muatan pantas pada mana-mana telefon.
 ● Penyesuaian Skuad: Lengkapkan askar kentang anda dengan topi keledar tentera, beret, cermin mata dan kulit unik.
 
@@ -915,12 +949,12 @@ Great Potato War: Barilan 2D
 Turn-based 2D barilan! Wasakin ang isla sa offline 2-player tirador battle
 ```
 
-**Keywords** (`86/100`)
+**Keywords** (`96/100`)
 ```text
-barilan 2d,turn based,tirador,patatas,offline,walang internet,2 player,artillery,wasak
+barilan 2d,turn based,tirador,patatas,offline,walang internet,2 player,artillery,wasak,bluetooth
 ```
 
-**Full Description** (`1860/4000`)
+**Full Description** (`1956/4000`)
 ```text
 Handa ka na ba sa pinakamatinding pasabog ng mga gulay? Welcome sa Great Potato War!
 
@@ -932,6 +966,7 @@ Mahilig ka ba sa classic turn-based artillery games, ballistic trajectory shoote
 ● Sabog at Kakaibang Arsenal: I-unlock ang bazooka, cluster bombs, potato masher grenades, sniper rifles, dinamita, landmines, at malalakas na airstrikes.
 ● Nakakatawang Physics & Recoil Jumps: Gamitin ang recoil ng baril para sa tactical rocket-jumps! Panoorin ang mga kalabang patatas na tumatalbog, nagpa-panic, at lumilipad sa mapa.
 ● Campaign at 2-Player sa Isang Phone: Tapusin ang tactical missions laban sa matatalinong AI bots o hamunin ang kaibigan sa 2-player hotseat duel sa iisang device!
+● Bluetooth Duel: I-pair ang dalawang kalapit na phone at mag-1v1 nang walang internet o Wi-Fi.
 ● Laruin Offline Kahit Saan: Mag-enjoy sa turn-based battles nang walang Wi-Fi o load — mabilis mag-load sa kahit anong cellphone.
 ● Squad Customization: Bihisan ang iyong mga sundalong patatas ng military helmet, beret, salamin, at kakaibang skins.
 
@@ -954,12 +989,12 @@ Great Potato War: 2D Shooter
 Turn-based 2D artillerie! Verwoest terrein in offline 2-speler duels
 ```
 
-**Keywords** (`88/100`)
+**Keywords** (`91/100`)
 ```text
-artillerie,turn based,2d shooter,katapult,vernietigbaar terrein,offline,2 spelers,fysica
+artillerie,turn based,2d shooter,katapult,vernietigbaar terrein,offline,2 spelers,bluetooth
 ```
 
-**Full Description** (`1744/4000`)
+**Full Description** (`1841/4000`)
 ```text
 Klaar voor de meest explosieve groente-oorlog ooit? Welkom bij Great Potato War!
 
@@ -971,6 +1006,7 @@ Dol op klassieke turn-based artilleriegames, ballistische shooters en chaotische
 ● Maf & Explosief Arsenaal: Ontgrendel bazooka's, clusterbommen, aardappelstamper-granaten, snipergeweren, dynamiet, landmijnen en verwoestende luchtaanvallen.
 ● Hilarische Fysica & Terugslagsprongen: Gebruik wapenterugslag voor tactische rocket-jumps! Zie vijandelijke aardappels stuiteren, in paniek raken en over de kaart vliegen.
 ● Campagne & 2 Spelers op Één Scherm: Win tactische missies tegen slimme AI-bots of daag een vriend uit in offline 2-speler duels op één apparaat!
+● Bluetooth-duels: Koppel twee telefoons in de buurt en speel 1 tegen 1 zonder internet of wifi.
 ● Speel Overal Offline: Geniet van turn-based gevechten zonder wifi — geoptimaliseerd om razendsnel te laden op elke telefoon.
 ● Squad-aanpassing: Rust je aardappelsoldaten uit met militaire helmen, baretten, brillen en unieke skins.
 
@@ -993,12 +1029,12 @@ Great Potato War: Artilleri
 Turordningsbaserat 2D-skjutspel! Förstör terräng i offline dueller för 2
 ```
 
-**Keywords** (`89/100`)
+**Keywords** (`99/100`)
 ```text
-artilleri,turordningsbaserat,2d skjutspel,slangbella,förstörbar terräng,offline,2 spelare
+artilleri,turordningsbaserat,2d skjutspel,slangbella,förstörbar terräng,offline,2 spelare,bluetooth
 ```
 
-**Full Description** (`1685/4000`)
+**Full Description** (`1783/4000`)
 ```text
 Redo för det mest explosiva grönsakskriget någonsin? Välkommen till Great Potato War!
 
@@ -1010,6 +1046,7 @@ Redo för det mest explosiva grönsakskriget någonsin? Välkommen till Great Po
 ● Galet & Explosivt Arsenal: Lås upp bazookas, klusterbomber, potatisstöt-granater, prickskyttegevär, dynamit, landminor och förödande flyganfall.
 ● Galna Fysikeffekter & Rekylhopp: Utnyttja vapenrekylen för taktiska rakethopp! Se fiendepotatisar studsa, få panik och flyga över hela kartan.
 ● Kampanj & 2 Spelare på Samma Enhet: Klara taktiska uppdrag mot smarta AI-bottar eller utmana en vän i lokalt 2-spelarläge på en mobil!
+● Bluetooth-dueller: Parkoppla två telefoner i närheten och kör 1 mot 1 utan internet eller wifi.
 ● Spela Offline Överallt: Njut av turordningsbaserade strider utan Wi-Fi — optimerat för snabb laddning på alla telefoner.
 ● Anpassa Din Trupp: Utrusta dina potatissoldater med militärhjälmar, baskrar, glasögon och unika skins.
 
@@ -1032,12 +1069,12 @@ Great Potato War: Artilleri
 Turbasert 2D-skytespill! Knus terrenget i offline dueller for 2 spillere
 ```
 
-**Keywords** (`89/100`)
+**Keywords** (`99/100`)
 ```text
-artilleri,turbasert,2d skytespill,sprettert,ødeleggbart terreng,offline,2 spillere,fysikk
+artilleri,turbasert,2d skytespill,sprettert,ødeleggbart terreng,offline,2 spillere,fysikk,bluetooth
 ```
 
-**Full Description** (`1629/4000`)
+**Full Description** (`1725/4000`)
 ```text
 Klar for tidenes mest eksplosive grønnsakskrig? Velkommen til Great Potato War!
 
@@ -1049,6 +1086,7 @@ Elsker du klassiske turbaserte artillerispill, ballistiske skytespill og kaotisk
 ● Sprøtt & Eksplosivt Arsenal: Lås opp bazookaer, klasebomber, potetstapper-granater, snikskytterrifler, dynamitt, landminer og knusende luftangrep.
 ● Ellevill Fysikk & Rekylhopp: Bruk våpenrekyl til taktiske raketthopp! Se fiendtlige poteter sprette, få panikk og fly tvers over kartet.
 ● Kampanje & 2 Spillere på Én Enhet: Vinn taktiske oppdrag mot smarte AI-boter, eller utfordre en venn i 2-spillerduell på samme mobil!
+● Bluetooth-dueller: Koble to telefoner i nærheten og spill 1 mot 1 uten internett eller Wi-Fi.
 ● Spill Offline Overalt: Nyt turbaserte kamper helt uten Wi-Fi — optimalisert for rask lasting på alle telefoner.
 ● Tilpass Troppen Din: Utstyr potetsoldatene med militærhjelmer, bereter, briller og unike skins.
 
@@ -1071,12 +1109,12 @@ Great Potato War: Artilleri
 Turbaseret 2D-skydespil! Spræng terrænet væk i offline 2-spiller dueller
 ```
 
-**Keywords** (`82/100`)
+**Keywords** (`92/100`)
 ```text
-artilleri,turbaseret,2d skydespil,slangebøsse,destruktion,offline,2 spillere,fysik
+artilleri,turbaseret,2d skydespil,slangebøsse,destruktion,offline,2 spillere,fysik,bluetooth
 ```
 
-**Full Description** (`1669/4000`)
+**Full Description** (`1765/4000`)
 ```text
 Klar til den mest eksplosive grøntsagskrig nogensinde? Velkommen til Great Potato War!
 
@@ -1088,6 +1126,7 @@ Elsker du klassiske turbaserede artillerispil, ballistiske skydespil og kaotisk 
 ● Skørt & Eksplosivt Arsenal: Lås op for bazookaer, klyngebomber, kartoffelmoser-granater, snigskytterifler, dynamit, landminer og knusende luftangreb.
 ● Hylemorsom Fysik & Rekylhop: Brug våbenrekyl til taktiske rakethop! Se fjendens kartofler hoppe, gå i panik og flyve hen over kortet.
 ● Kampagne & 2 Spillere på Samme Enhed: Gennemfør taktiske missioner mod kloge AI-bots, eller udfordr en ven i 2-spiller dueller på én telefon!
+● Bluetooth-dueller: Forbind to telefoner i nærheden og spil 1 mod 1 uden internet eller Wi-Fi.
 ● Spil Offline Overalt: Nyd turbaserede slag helt uden Wi-Fi — optimeret til hurtig indlæsning på enhver mobil.
 ● Tilpas Dit Hold: Udstyr dine kartoffelsoldater med militærhjelme, baretter, briller og unikke skins.
 
@@ -1110,12 +1149,12 @@ Great Potato War: Tykistöpeli
 Vuoropohjainen 2D-ammuntapeli! Tuhoa maasto offline-kaksinpelissä
 ```
 
-**Keywords** (`92/100`)
+**Keywords** (`93/100`)
 ```text
-tykistöpeli,vuoropohjainen,2d ammuntapeli,ritsa,tuhoutuva maasto,offline,2 pelaajaa,fysiikka
+tykistöpeli,vuoropohjainen,2d ammuntapeli,ritsa,tuhoutuva maasto,offline,2 pelaajaa,bluetooth
 ```
 
-**Full Description** (`1793/4000`)
+**Full Description** (`1903/4000`)
 ```text
 Oletko valmis kaikkien aikojen räjähtävimpään vihannessotaan? Tervetuloa Great Potato Wariin!
 
@@ -1127,6 +1166,7 @@ Rakastatko klassisia vuoropohjaisia tykistöpelejä, ballistisia ammuntapelejä 
 ● Hulvaton & Räjähtävä Asevalikoima: Avaa sinkoja, rypälepommeja, perunanuijakranaatteja, tarkkuuskivääreitä, dynamiittia, maamiinoja ja tuhoisia ilmaiskuja.
 ● Hauska Fysiikka & Rekyylihypyt: Hyödynnä aseiden rekyyliä taktisiin rakettihyppyihin! Katso kuinka vihollisperunat pomppivat, panikoivat ja lentävät kartan halki.
 ● Kampanja & 2 Pelaajaa Samalla Laitteella: Suorita taktisia tehtäviä älykkäitä tekoälybotteja vastaan tai haasta kaveri 2 pelaajan kaksinpelissä yhdellä puhelimella!
+● Bluetooth-kaksinpelit: Yhdistä kaksi lähellä olevaa puhelinta ja pelaa 1 vastaan 1 ilman nettiä tai Wi-Fiä.
 ● Pelaa Offline-tilassa Missä Vain: Nauti vuoropohjaisista taisteluista ilman Wi-Fi-yhteyttä — optimoitu nopeaan latautumiseen kaikilla puhelimilla.
 ● Ryhmän Mukautus: Varusta perunasotilaasi sotilaskypärillä, bareteilla, laseilla ja uniikeilla skineillä.
 
@@ -1151,10 +1191,10 @@ Tahová 2D střílečka! Ničte terén v offline duelech pro 2 hráče
 
 **Keywords** (`86/100`)
 ```text
-dělostřelectvo,tahová hra,2d střílečka,prak,zničitelný terén,offline,2 hráči,balistika
+dělostřelectvo,tahová hra,2d střílečka,prak,zničitelný terén,offline,2 hráči,bluetooth
 ```
 
-**Full Description** (`1713/4000`)
+**Full Description** (`1802/4000`)
 ```text
 Jste připraveni na nejvýbušnější zeleninovou válku? Vítejte ve hře Great Potato War!
 
@@ -1166,6 +1206,7 @@ Milujete klasické tahové dělostřelecké hry, balistické střílečky a blá
 ● Šílený & Výbušný Arzenál: Odemykejte bazuky, kazetové bomby, granáty na mačkání brambor, odstřelovací pušky, dynamit, miny i ničivé letecké údery.
 ● Vtipná Fyzika & Skoky se Zpětným Rázem: Využijte zpětný ráz zbraní pro taktické rocket-jumpy! Sledujte, jak nepřátelské brambory skáčou, panikaří a létají přes celou mapu.
 ● Kampaň a Režim pro 2 Hráče na Jednom Zařízení: Plňte taktické mise proti chytrým AI botům nebo vyzvěte kamaráda v souboji 2 hráčů na jednom mobilu!
+● Bluetooth souboje: Spárujte dva telefony poblíž a hrajte 1 na 1 bez internetu a Wi-Fi.
 ● Hrajte Offline Kdekoli: Užijte si tahové bitvy bez Wi-Fi a internetu — optimalizováno pro rychlé načítání na každém telefonu.
 ● Úprava Jednotky: Vybavte své bramborové vojáky vojenskými helmami, barety, brýlemi a jedinečnými skiny.
 
@@ -1190,10 +1231,10 @@ Shooter 2D pe ture! Distruge terenul în dueluri offline de 2 jucători
 
 **Keywords** (`84/100`)
 ```text
-artilerie,pe ture,shooter 2d,prastie,teren destructibil,offline,2 jucatori,balistica
+artilerie,pe ture,shooter 2d,prastie,teren destructibil,offline,2 jucatori,bluetooth
 ```
 
-**Full Description** (`1861/4000`)
+**Full Description** (`1961/4000`)
 ```text
 Ești gata pentru cel mai exploziv război al legumelor? Bun venit în Great Potato War!
 
@@ -1205,8 +1246,409 @@ Ești gata pentru cel mai exploziv război al legumelor? Bun venit în Great Pot
 ● Arsenal Nebun și Exploziv: Deblochează lansatoare bazooka, bombe cu dispersie, grenade zdrobitoare, puști cu lunetă, dinamită, mine de teren și atacuri aeriene devastatoare.
 ● Fizică Amuzantă și Sărituri din Recul: Folosește reculul armelor pentru rocket-jump-uri tactice! Privește cartofii inamici cum sar, intră în panică și zboară pe toată harta.
 ● Campanie și Mod 2 Jucători pe Același Telefon: Învinge boții AI inteligenți în misiuni tactice sau provoacă un prieten în dueluri offline de 2 jucători pe un singur dispozitiv!
+● Dueluri Bluetooth: Împerechează două telefoane apropiate și joacă 1 la 1 fără internet sau Wi-Fi.
 ● Joacă Offline Oriunde: Bucură-te de bătălii pe ture fără Wi-Fi sau internet — optimizat pentru încărcare rapidă pe orice telefon.
 ● Personalizarea Echipei: Echipează-ți soldații cartofi cu căști militare, berete, ochelari și skin-uri unice.
 
 Poți stăpâni vântul ca să reușești lovitura perfectă? Descarcă Great Potato War acum și pornește haosul de artilerie!
+```
+
+---
+
+## 31. Hungarian (Hungary) — `hu-HU`
+
+**Региональная стратегия:** Венгерские ключи: *körökre épülő 2D lövölde*, *csúzli*, *rombolható terep*, *2 játékos offline*, *Bluetooth-párbaj*.
+
+**Title** (`26/30`)
+```text
+Great Potato War: Tüzérség
+```
+
+**Short Description** (`74/80`)
+```text
+Körökre épülő 2D lövölde! Pusztítsd a terepet 2 játékos offline csatájában
+```
+
+**Keywords** (`85/100`)
+```text
+tüzérség,körökre épülő,2d lövölde,csúzli,rombolható terep,offline,2 játékos,bluetooth
+```
+
+**Full Description** (`2002/4000`)
+```text
+Készen állsz minden idők legrobbanékonyabb zöldségháborújára? Üdv a Great Potato War játékban!
+
+Szereted a klasszikus körökre épülő tüzérségi játékokat, a ballisztikus pályás lövöldéket és a kaotikus rombolás fizikáját? Vedd át egy elit harci krumpli osztag irányítását, és lődd le az ellenséges csapatot a lebegő szigetekről! A Great Potato War egy pörgős 2D tüzérségi lövölde és taktikai akciójáték, ahol minden lövés átformálja a csatateret. Nincs bonyolult menü: húzd hátra úgy, mint egy csúzlit, figyeld a szélsebességet, állítsd be a röppálya ívét, és küldj egy bazooka rakétát egyenesen az ellenséges lövészárokba!
+
+🔥 A JÁTÉK FŐ JELLEMZŐI:
+● Teljesen Rombolható Terep: Hatalmas krátereket robbanthatsz a szigeteken! Robbantsd fel az ellenfelek lába alatti talajt, és repítsd őket a mélyben fortyogó olajsütőbe.
+● Intuitív Csúzli Irányítás: Húzd hátra, célozz a ballisztikus pálya vonalával, és engedd el! Egyszerű egyujjas irányítás, komoly szél- és fizikaszámításokkal fűszerezve.
+● Őrült és Robbanékony Arzenál: Oldj fel bazookákat, kazettás bombákat, krumplinyomó gránátokat, mesterlövész puskákat, dinamitot, aknákat és pusztító légicsapásokat.
+● Vicces Fizika és Visszarúgásos Ugrások: Használd a fegyverek visszarúgását taktikai rakétás ugrásokhoz! Nézd, ahogy az ellenséges krumplik pattognak, pánikba esnek és átrepülnek a pályán.
+● Kampány és 2 Játékos Egy Eszközön: Teljesíts taktikai küldetéseket okos AI botok ellen, vagy hívd ki a barátodat egy eszközön játszható 2 játékos csatára!
+● Bluetooth-párbajok: Párosíts két közeli telefont, és harcolj 1 az 1 ellen internet és Wi-Fi nélkül.
+● Játssz Offline Bárhol: Élvezd a körökre épülő csatákat Wi-Fi nélkül — minden telefonon gyors betöltésre optimalizálva.
+● Osztag Testreszabása: Öltöztesd katonáidat katonai sisakokba, svájcisapkákba és szemüvegekbe, vagy adj rájuk egyedi skineket.
+
+Képes leszel uralni a szelet és eltalálni a tökéletes trükkös lövést? Töltsd le most a Great Potato War játékot, és indítsd el a tüzérségi káoszt!
+```
+
+---
+
+## 32. Greek (Greece) — `el-GR`
+
+**Региональная стратегия:** Греческие ключи: *πυροβολικό*, *με σειρά*, *σφεντόνα*, *καταστροφή εδάφους*, *2 παίκτες offline*, *Bluetooth*.
+
+**Title** (`28/30`)
+```text
+Great Potato War: Πυροβολικό
+```
+
+**Short Description** (`68/80`)
+```text
+2D shooter με σειρά! Κατέστρεψε το έδαφος σε offline μάχες 2 παικτών
+```
+
+**Keywords** (`86/100`)
+```text
+πυροβολικό,με σειρά,2d shooter,σφεντόνα,καταστροφή εδάφους,offline,2 παίκτες,bluetooth
+```
+
+**Full Description** (`2000/4000`)
+```text
+Έτοιμος για τον πιο εκρηκτικό πόλεμο λαχανικών; Καλώς ήρθες στο Great Potato War!
+
+Σου αρέσουν τα κλασικά παιχνίδια πυροβολικού με σειρά, τα shooters με βαλλιστική τροχιά και η χαοτική φυσική των καταστροφών; Ανέλαβε τη διοίκηση μιας επίλεκτης ομάδας πατάτων μάχης και τίναξε την αντίπαλη ομάδα από τα ιπτάμενα νησιά! Το Great Potato War είναι ένα γρήγορο 2D shooter πυροβολικού και τακτικής δράσης, όπου κάθε βολή αλλάζει το πεδίο μάχης. Χωρίς περίπλοκα μενού: τράβηξε πίσω σαν σφεντόνα, έλεγξε την ταχύτητα του ανέμου, ευθυγράμμισε το τόξο της τροχιάς και εκτόξευσε έναν πύραυλο bazooka κατευθείαν στο εχθρικό χαράκωμα!
+
+🔥 ΒΑΣΙΚΑ ΧΑΡΑΚΤΗΡΙΣΤΙΚΑ:
+● Πλήρως Καταστρέψιμο Έδαφος: Άνοιξε τεράστιους κρατήρες στα νησιά! Ανατίναξε το έδαφος κάτω από τα πόδια των εχθρών και στείλε τους στην καυτή φριτέζα από κάτω.
+● Διαισθητικός Χειρισμός Σφεντόνας: Τράβηξε, σημάδεψε με τη γραμμή βαλλιστικής τροχιάς και άφησε! Εύκολος χειρισμός με ένα δάχτυλο, σε συνδυασμό με υπολογισμούς ανέμου και φυσικής.
+● Τρελό και Εκρηκτικό Οπλοστάσιο: Ξεκλείδωσε bazooka, βόμβες διασποράς, χειροβομβίδες πατάτας, τουφέκια ελεύθερου σκοπευτή, δυναμίτη, νάρκες και καταστροφικές αεροπορικές επιδρομές.
+● Αστεία Φυσική και Άλματα Ανάκρουσης: Χρησιμοποίησε την ανάκρουση των όπλων για τακτικά rocket-jumps! Δες τις εχθρικές πατάτες να αναπηδούν, να πανικοβάλλονται και να πετούν σε όλο τον χάρτη.
+● Εκστρατεία και 2 Παίκτες σε Μία Συσκευή: Ολοκλήρωσε τακτικές αποστολές απέναντι σε έξυπνα AI bots ή προκάλεσε έναν φίλο σε μάχη 2 παικτών στην ίδια συσκευή!
+● Μονομαχίες Bluetooth: Σύνδεσε δύο κοντινά τηλέφωνα και παίξε 1 εναντίον 1 χωρίς internet ή Wi-Fi.
+● Παίξε Offline Παντού: Απόλαυσε μάχες με σειρά χωρίς Wi-Fi — βελτιστοποιημένο για γρήγορη φόρτωση σε κάθε τηλέφωνο.
+● Προσαρμογή Ομάδας: Εξόπλισε τους στρατιώτες-πατάτες με στρατιωτικά κράνη, μπερέδες, γυαλιά και μοναδικά skins.
+
+Μπορείς να κυριαρχήσεις στον άνεμο και να πετύχεις το απόλυτο trick shot; Κατέβασε τώρα το Great Potato War και ξεκίνα το χάος του πυροβολικού!
+```
+
+---
+
+## 33. Bulgarian (Bulgaria) — `bg-BG`
+
+**Региональная стратегия:** Болгарские ключи: *2D артилерия с ходове*, *прашка*, *разрушим терен*, *2 играчи офлайн*, *Bluetooth дуели*.
+
+**Title** (`27/30`)
+```text
+Great Potato War: Артилерия
+```
+
+**Short Description** (`63/80`)
+```text
+2D шутър с ходове! Разрушавай терена в офлайн битки за 2 играчи
+```
+
+**Keywords** (`75/100`)
+```text
+артилерия,с ходове,2d шутър,прашка,разрушим терен,офлайн,2 играчи,bluetooth
+```
+
+**Full Description** (`1866/4000`)
+```text
+Готов ли си за най-взривоопасната зеленчукова война? Добре дошъл в Great Potato War!
+
+Обичаш ли класическите артилерийски игри с редуване на ходове, стрелбата по балистична траектория и хаотичната физика на разрушенията? Поеми командването на елитен отряд бойни картофи и изхвърли вражеския отбор от плаващите острови! Great Potato War е динамичен 2D артилерийски шутър и тактическа екшън игра, в която всеки изстрел променя бойното поле. Без тромави менюта: дръпни назад като прашка, провери скоростта на вятъра, нагласи дъгата на траекторията и изстреляй ракета от базука право в окопа на противника!
+
+🔥 ОСНОВНИ ХАРАКТЕРИСТИКИ:
+● Напълно Разрушим Терен: Изкопай огромни кратери в островите! Взриви земята под краката на враговете и ги запрати в кипящата фритюрница отдолу.
+● Интуитивно Управление с Прашка: Дръпни, прицели се по балистичната линия и пусни! Лесно управление с един пръст, съчетано с умели изстрели, съобразени с вятъра и физиката.
+● Луд и Взривоопасен Арсенал: Отключи базуки, касетъчни бомби, гранати за картофи, снайперски пушки, динамит, мини и опустошителни въздушни удари.
+● Забавна Физика и Скокове от Отката: Използвай отката на оръжията за тактически ракетни скокове! Гледай как вражеските картофи подскачат, паникьосват се и летят през цялата карта.
+● Кампания и 2 Играчи на Едно Устройство: Изпълни тактически мисии срещу умни AI ботове или предизвикай приятел в двубой за 2 играчи на един телефон!
+● Bluetooth Дуели: Свържи два близки телефона и играй 1 срещу 1 без интернет и Wi-Fi.
+● Играй Офлайн Навсякъде: Наслаждавай се на битки с ходове без Wi-Fi — оптимизирано за бързо зареждане на всеки телефон.
+● Персонализация на Отряда: Екипирай картофените си войници с военни каски, барети, очила и уникални скинове.
+
+Можеш ли да овладееш вятъра и да уцелиш перфектния трик шот? Изтегли Great Potato War сега и започни артилерийския хаос!
+```
+
+---
+
+## 34. Serbian (Serbia) — `sr`
+
+**Региональная стратегия:** Сербские ключи (кириллица): *потезна 2D артилерија*, *праћка*, *уништив терен*, *2 играча офлајн*, *Bluetooth дуели*.
+
+**Title** (`28/30`)
+```text
+Great Potato War: Артиљерија
+```
+
+**Short Description** (`60/80`)
+```text
+Потезна 2D пуцачина! Руши терен у офлајн дуелима за 2 играча
+```
+
+**Keywords** (`77/100`)
+```text
+артиљерија,потезна,2d пуцачина,праћка,уништив терен,офлајн,2 играча,bluetooth
+```
+
+**Full Description** (`1751/4000`)
+```text
+Спреман за најексплозивнији рат поврћа? Добро дошао у Great Potato War!
+
+Волиш класичне потезне артиљеријске игре, пуцачине са балистичком путањом и хаотичну физику уништавања? Преузми команду над елитним одредом борбених кромпира и избаци противнички тим са лебдећих острва! Great Potato War је динамична 2D артиљеријска пуцачина и тактичка акциона игра у којој сваки хитац мења бојно поље. Без компликованих менија: повуци као праћку, провери брзину ветра, подеси лук путање и лансирај ракету из базуке право у непријатељски ров!
+
+🔥 ГЛАВНЕ КАРАКТЕРИСТИКЕ:
+● Потпуно Уништив Терен: Ископај огромне кратере на острвима! Разнеси земљу под ногама непријатеља и пошаљи их у кључалу фритезу испод.
+● Интуитивно Управљање Праћком: Повуци, нишани по линији балистичке путање и пусти! Лако управљање једним прстом уз веште хице који узимају у обзир ветар и физику.
+● Луди и Експлозивни Арсенал: Откључај базуке, касетне бомбе, гранате за кромпир, снајперске пушке, динамит, мине и разорне ваздушне ударе.
+● Забавна Физика и Скокови од Трзаја: Искористи трзај оружја за тактичке ракетне скокове! Гледај како непријатељски кромпири скачу, паниче и лете по целој мапи.
+● Кампања и 2 Играча на Једном Уређају: Пређи тактичке мисије против паметних AI ботова или изазови пријатеља на двобој за 2 играча на истом телефону!
+● Bluetooth Дуели: Повежи два оближња телефона и играј 1 на 1 без интернета и Wi-Fi-ја.
+● Играј Офлајн Било Где: Уживај у потезним биткама без Wi-Fi-ја — оптимизовано за брзо учитавање на сваком телефону.
+● Прилагођавање Одреда: Опреми своје војнике кромпире војним шлемовима, береткама, наочарима и јединственим скиновима.
+
+Можеш ли да савладаш ветар и погодиш савршен трик хитац? Преузми Great Potato War сада и започни артиљеријски хаос!
+```
+
+---
+
+## 35. Croatian (Croatia) — `hr`
+
+**Региональная стратегия:** Хорватские ключи: *potezna 2D artiljerija*, *praćka*, *uništiv teren*, *2 igrača offline*, *Bluetooth dvoboji*.
+
+**Title** (`27/30`)
+```text
+Great Potato War: Topništvo
+```
+
+**Short Description** (`65/80`)
+```text
+Potezna 2D pucačina! Uništi teren u offline dvobojima za 2 igrača
+```
+
+**Keywords** (`77/100`)
+```text
+topništvo,potezna,2d pucačina,praćka,uništiv teren,offline,2 igrača,bluetooth
+```
+
+**Full Description** (`1782/4000`)
+```text
+Spreman za najeksplozivniji rat povrća? Dobro došao u Great Potato War!
+
+Voliš klasične potezne topničke igre, pucačine s balističkom putanjom i kaotičnu fiziku uništavanja? Preuzmi zapovjedništvo nad elitnom postrojbom borbenih krumpira i izbaci protivnički tim s lebdećih otoka! Great Potato War brza je 2D topnička pucačina i taktička akcijska igra u kojoj svaki hitac mijenja bojno polje. Bez nezgrapnih izbornika: povuci kao praćku, provjeri brzinu vjetra, poravnaj luk putanje i lansiraj raketu iz bazooke ravno u neprijateljski rov!
+
+🔥 GLAVNE ZNAČAJKE:
+● Potpuno Uništiv Teren: Iskopaj goleme kratere na otocima! Digni u zrak tlo pod nogama neprijatelja i pošalji ih u kipuću fritezu ispod.
+● Intuitivno Upravljanje Praćkom: Povuci, naciljaj po liniji balističke putanje i pusti! Jednostavno upravljanje jednim prstom uz vješte hice koji uzimaju u obzir vjetar i fiziku.
+● Lud i Eksplozivan Arsenal: Otključaj bazooke, kasetne bombe, granate za krumpir, snajperske puške, dinamit, mine i razorne zračne udare.
+● Smiješna Fizika i Skokovi od Trzaja: Iskoristi trzaj oružja za taktičke raketne skokove! Gledaj kako neprijateljski krumpiri poskakuju, paničare i lete po cijeloj karti.
+● Kampanja i 2 Igrača na Jednom Uređaju: Pređi taktičke misije protiv pametnih AI botova ili izazovi prijatelja na dvoboj za 2 igrača na istom telefonu!
+● Bluetooth Dvoboji: Upari dva obližnja telefona i igraj 1 na 1 bez interneta i Wi-Fi-ja.
+● Igraj Offline Bilo Gdje: Uživaj u poteznim bitkama bez Wi-Fi-ja — optimizirano za brzo učitavanje na svakom telefonu.
+● Prilagodba Postrojbe: Opremi svoje vojnike krumpire vojnim kacigama, beretkama, naočalama i jedinstvenim skinovima.
+
+Možeš li svladati vjetar i pogoditi savršen trik hitac? Preuzmi Great Potato War sada i započni topnički kaos!
+```
+
+---
+
+## 36. Slovak (Slovakia) — `sk-SK`
+
+**Региональная стратегия:** Словацкие ключи: *ťahová 2D strieľačka*, *prak*, *ničiteľný terén*, *2 hráči offline*, *Bluetooth súboje*.
+
+**Title** (`27/30`)
+```text
+Great Potato War: Artiléria
+```
+
+**Short Description** (`63/80`)
+```text
+Ťahová 2D strieľačka! Nič terén v offline súbojoch pre 2 hráčov
+```
+
+**Keywords** (`77/100`)
+```text
+artiléria,ťahová,2d strieľačka,prak,ničiteľný terén,offline,2 hráči,bluetooth
+```
+
+**Full Description** (`1801/4000`)
+```text
+Pripravený na najvýbušnejšiu zeleninovú vojnu? Vitaj v Great Potato War!
+
+Máš rád klasické ťahové delostrelecké hry, strieľačky s balistickou dráhou a chaotickú fyziku ničenia? Prevezmi velenie elitnej jednotky bojových zemiakov a znič nepriateľský tím z plávajúcich ostrovov! Great Potato War je rýchla 2D delostrelecká strieľačka a taktická akčná hra, v ktorej každý výstrel mení bojisko. Žiadne ťažkopádne menu: potiahni ako prak, skontroluj rýchlosť vetra, nastav oblúk dráhy a vyšli raketu z bazuky priamo do nepriateľskej zákopovej línie!
+
+🔥 HLAVNÉ VLASTNOSTI:
+● Úplne Ničiteľný Terén: Vykop ohromné krátery na ostrovoch! Vyhoď do vzduchu zem pod nohami nepriateľov a pošli ich do vriacej fritézy pod ostrovmi.
+● Intuitívne Ovládanie Praku: Potiahni, zamieraj podľa balistickej dráhy a pusť! Jednoduché ovládanie jedným prstom spolu s majstrovskými výstrelmi so zohľadnením vetra a fyziky.
+● Šialený a Výbušný Arsenál: Odomykaj bazuky, kazetové bomby, granáty na zemiaky, ostreľovačky, dynamit, míny a ničivé letecké útoky.
+● Zábavná Fyzika a Skoky od Spätného Rázu: Využi spätný ráz zbraní na taktické raketové skoky! Pozeraj, ako nepriateľské zemiaky poskakujú, panikária a lietajú po celej mape.
+● Kampaň a 2 Hráči na Jednom Zariadení: Zvládni taktické misie proti šikovným AI botom alebo vyzvi kamaráta na súboj pre 2 hráčov na jednom telefóne!
+● Bluetooth Súboje: Spáruj dva blízke telefóny a hraj 1 na 1 bez internetu a Wi-Fi.
+● Hraj Offline Kdekoľvek: Užívaj si ťahové bitky bez Wi-Fi — optimalizované na rýchle načítanie na každom telefóne.
+● Prispôsobenie Jednotky: Vybav svojich zemiakových vojakov vojenskými prilbami, baretkami, okuliarmi a jedinečnými skinmi.
+
+Dokážeš skrotiť vietor a trafiť dokonalý trikový výstrel? Stiahni si Great Potato War hneď a spusti delostrelecký chaos!
+```
+
+---
+
+## 37. Hebrew (Israel) — `he`
+
+**Региональная стратегия:** Иврит (RTL): *תותחנות*, *בתורות*, *רוגטקה*, *הרס שטח*, *2 שחקנים אופליין*, *דו-קרבות בלוטות׳*.
+
+**Title** (`25/30`)
+```text
+Great Potato War: תותחנות
+```
+
+**Short Description** (`55/80`)
+```text
+משחק ירי 2D בתורות! השמד שטח בקרבות אופליין לשני שחקנים
+```
+
+**Keywords** (`61/100`)
+```text
+תותחנות,בתורות,ירי 2D,רוגטקה,הרס שטח,אופליין,2 שחקנים,בלוטות'
+```
+
+**Full Description** (`1491/4000`)
+```text
+מוכנים למלחמת הירקות הנפיצה ביותר? ברוכים הבאים ל-Great Potato War!
+
+אוהבים משחקי תותחנות קלאסיים בתורות, יריות במסלול בליסטי ופיזיקת הרס כאוטית? קחו פיקוד על יחידת עילית של תפוחי אדמה לוחמים והעיפו את הקבוצה היריבה מהאיים המרחפים! Great Potato War הוא משחק תותחנות 2D מהיר ואקשן טקטי שבו כל ירייה מעצבת מחדש את שדה הקרב. בלי תפריטים מסורבלים: משכו אחורה כמו רוגטקה, בדקו את מהירות הרוח, יישרו את קשת המסלול ושגרו רקטת בזוקה ישר לתוך השוחה של האויב!
+
+🔥 מאפייני המשחק המרכזיים:
+● שטח ניתן להריסה לחלוטין: חפרו מכתשים ענקיים באיים! פוצצו את הקרקע מתחת לרגלי האויבים והטילו אותם ישר לתוך השמן הרותח שמתחת.
+● שליטה אינטואיטיבית ברוגטקה: משכו, כוונו לפי קו המסלול הבליסטי ושחררו! שליטה קלה באצבע אחת יחד עם ירי מדויק שדורש חישוב רוח ופיזיקה.
+● ארסנל מטורף ונפיץ: פתחו בזוקות, פצצות מצרר, רימוני מרסק תפוחי אדמה, רובי צלפים, דינמיט, מוקשים ותקיפות אוויריות הרסניות.
+● פיזיקה מצחיקה וקפיצות רתע: השתמשו ברתע הנשק כדי לבצע קפיצות רקטה טקטיות! צפו בתפוחי האדמה של האויב מקפצים, נבהלים ועפים ברחבי המפה.
+● קמפיין ומצב שני שחקנים על מכשיר אחד: השלימו משימות טקטיות נגד בוטים חכמים או אתגרו חבר לקרב של שני שחקנים על אותו טלפון!
+● דו-קרבות בלוטות': חברו שני טלפונים קרובים ושחקו 1 נגד 1 בלי אינטרנט או Wi-Fi.
+● שחקו אופליין בכל מקום: תיהנו מקרבות בתורות בלי Wi-Fi — מותאם לטעינה מהירה בכל טלפון.
+● התאמה אישית של היחידה: הלבישו על חיילי תפוחי האדמה קסדות צבאיות, כומתות, משקפיים וסקינים ייחודיים.
+
+אפשר לכבוש את הרוח ולפגוע ביריית טריק מושלמת? הורידו את Great Potato War עכשיו והתחילו את כאוס התותחנות!
+```
+
+---
+
+## 38. Lithuanian (Lithuania) — `lt`
+
+**Региональная стратегия:** Литовские ключи: *ėjimais paremta 2D artilerija*, *šaudyklė*, *naikinamas reljefas*, *2 žaidėjai offline*, *„Bluetooth“ dvikovos*.
+
+**Title** (`28/30`)
+```text
+Great Potato War: Artilerija
+```
+
+**Short Description** (`66/80`)
+```text
+2D artilerija! Naikinkite teritoriją 2 žaidėjų kovose be interneto
+```
+
+**Keywords** (`93/100`)
+```text
+artilerija,ėjimais,2d šaudymas,šaudyklė,naikinamas reljefas,be interneto,2 žaidėjai,bluetooth
+```
+
+**Full Description** (`1995/4000`)
+```text
+Pasiruošę sprogiausiam daržovių karui? Sveiki atvykę į Great Potato War!
+
+Mėgstate klasikinius ėjimais paremtus artilerijos žaidimus, balistinio šaudymo žaidimus ir chaotišką naikinimo fiziką? Perimkite elitinio kovinių bulvių būrio vadovavimą ir nusvieskite priešininkų komandą nuo sklandančių salų! Great Potato War – tai greitas 2D artilerijos šaudymas ir taktinė veiksmo žaidimas, kuriame kiekvienas šūvis pakeičia mūšio lauką. Jokių sudėtingų meniu: patraukite atgal kaip šaudyklę, patikrinkite vėjo greitį, sureguliuokite trajektorijos lanką ir paleiskite bazukos raketą tiesiai į priešo apkasą!
+
+🔥 PAGRINDINĖS ŽAIDIMO SAVYBĖS:
+● Visiškai Naikinamas Reljefas: Išrauskite milžiniškus kraterius salose! Susprogdinkite žemę po priešininkų kojomis ir nusiųskite juos į apačioje verdantį aliejų.
+● Intuityvus Šaudyklės Valdymas: Patraukite, nusitaikykite pagal balistinę trajektorijos liniją ir paleiskite! Paprastas valdymas vienu pirštu kartu su meistriškais vėjo ir fizikos šūviais.
+● Pašėlęs ir Sprogus Arsenalas: Atrakinkite bazukas, kasetines bombas, bulvių grūstuvės granatas, snaiperinius šautuvus, dinamitą, minas ir niokojančius oro smūgius.
+● Juokinga Fizika ir Atatrankos Šuoliai: Pasinaudokite ginklų atatranka taktiniams raketiniams šuoliams! Stebėkite, kaip priešo bulvės šokinėja, panikuoja ir skraido per visą žemėlapį.
+● Kampanija ir 2 Žaidėjai Viename Įrenginyje: Įveikite taktines misijas prieš protingus AI botus arba iškvieskite draugą į dviejų žaidėjų dvikovą tame pačiame telefone!
+● „Bluetooth“ Dvikovos: Susiekite du netoliese esančius telefonus ir kovokite 1 prieš 1 be interneto ar „Wi-Fi“.
+● Žaiskite Offline Visur: Mėgaukitės ėjimais paremtais mūšiais be „Wi-Fi“ – optimizuota greitam įkėlimui bet kuriame telefone.
+● Būrio Pritaikymas: Aprūpinkite savo bulvių karius kariniais šalmais, beretėmis, akiniais ir unikaliais skinais.
+
+Ar sugebėsite suvaldyti vėją ir atlikti meistrišką triuko šūvį? Atsisiųskite Great Potato War dabar ir pradėkite artilerijos chaosą!
+```
+
+---
+
+## 39. Latvian (Latvia) — `lv`
+
+**Региональная стратегия:** Латышские ключи: *gājienos balstīta 2D artilērija*, *linga*, *iznīcināma vide*, *2 spēlētāji bez interneta*, *Bluetooth divcīņas*.
+
+**Title** (`28/30`)
+```text
+Great Potato War: Artilērija
+```
+
+**Short Description** (`63/80`)
+```text
+2D artilērija! Posti teritoriju 2 spēlētāju cīņās bez interneta
+```
+
+**Keywords** (`88/100`)
+```text
+artilērija,gājienos,2d šaušana,linga,iznīcināma vide,bez interneta,2 spēlētāji,bluetooth
+```
+
+**Full Description** (`1949/4000`)
+```text
+Vai esat gatavi sprādzienbīstamākajam dārzeņu karam? Laipni lūdzam Great Potato War!
+
+Vai jums patīk klasiskās gājienos balstītās artilērijas spēles, ballistiskās šaušanas spēles un haotiskā iznīcināšanas fizika? Pārņemiet komandu pār elitāru kaujas kartupeļu vienību un nosviediet pretinieku komandu no peldošajām salām! Great Potato War ir strauja 2D artilērijas šaušanas spēle ar taktisku darbību, kurā katrs šāviens pārveido kaujas lauku. Nekādu apgrūtinošu izvēļņu: pavelciet atpakaļ kā lingu, pārbaudiet vēja ātrumu, noregulējiet trajektorijas loku un palaidiet bazukas raķeti tieši pretinieka ierakumos!
+
+🔥 SPĒLES GALVENĀS IEZĪMES:
+● Pilnībā Iznīcināma Vide: Izrokiet milzīgus krāterus salās! Uzspridziniet zemi tieši zem pretinieku kājām un nosūtiet viņus uz leju verdošajā eļļā.
+● Intuitīva Lingas Vadība: Pavelciet, mērķējiet pa ballistiskās trajektorijas līniju un atlaidiet! Vienkārša vadība ar vienu pirkstu apvienojumā ar meistarīgiem vēja un fizikas šāvieniem.
+● Traks un Sprādzienbīstams Arsenāls: Atbloķējiet bazukas, kasešu bumbas, kartupeļu biezeņa granātas, snaipera šautenes, dinamītu, mīnas un postošus gaisa triecienus.
+● Jautra Fizika un Atsitiena Lēcieni: Izmantojiet ieroču atsitienu taktiskiem raķešu lēcieniem! Vērojiet, kā pretinieku kartupeļi lec, krīt panikā un lido pa visu karti.
+● Kampaņa un 2 Spēlētāji Vienā Ierīcē: Pabeidziet taktiskās misijas pret gudriem AI botiem vai izaiciniet draugu divcīņā diviem spēlētājiem vienā telefonā!
+● Bluetooth Divcīņas: Savienojiet divus tuvumā esošus telefonus un cīnieties 1 pret 1 bez interneta un Wi-Fi.
+● Spēlējiet Bezsaistē Visur: Baudiet gājienos balstītas cīņas bez Wi-Fi — optimizēts ātrai ielādei jebkurā telefonā.
+● Vienības Pielāgošana: Aprīkojiet savus kartupeļu karavīrus ar militārām ķiverēm, beretēm, brillēm un unikāliem izskatiem.
+
+Vai spēsiet savaldīt vēju un trāpīt perfektu trika šāvienu? Lejupielādējiet Great Potato War tagad un sāciet artilērijas haosu!
+```
+
+---
+
+## 40. Estonian (Estonia) — `et`
+
+**Региональная стратегия:** Эстонские ключи: *käigupõhine 2D suurtükivägi*, *kada*, *purustatav maastik*, *2 mängijat offline*, *Bluetooth duellid*.
+
+**Title** (`30/30`)
+```text
+Great Potato War: Suurtükivägi
+```
+
+**Short Description** (`77/80`)
+```text
+Käigupõhine 2D laskmine! Purusta maastik 2 mängija võitluses ilma internetita
+```
+
+**Keywords** (`89/100`)
+```text
+suurtükivägi,käigupõhine,2d laskmine,kada,purustatav maastik,offline,2 mängijat,bluetooth
+```
+
+**Full Description** (`1853/4000`)
+```text
+Kas oled valmis kõige plahvatuslikumaks köögiviljasõjaks? Tere tulemast Great Potato War'i!
+
+Armastad klassikalisi käigupõhiseid suurtükiväemänge, ballistilisi laskemänge ja kaootilist hävitamisfüüsikat? Asu juhtima eliitsõjaputukate üksust ja löö vastasmeeskonda lendavatelt saartelt alla! Great Potato War on kiire 2D suurtükiväe laskemäng ja taktikaline tegevusmäng, kus iga lask muudab lahinguvälja. Keerulisi menüüsid pole: tõmba tagasi nagu kada, kontrolli tuulekiirust, sea paika trajektoori kaar ja saada bazooka rakett otse vaenlase kaevikusse!
+
+🔥 MÄNGU PEAMISED OMADUSED:
+● Täielikult Purustatav Maastik: Kaeva saartesse hiiglaslikud kraatrid! Lase õhku maa vaenlaste jalge all ja saada nad all keevasse fritüüri.
+● Intuitiivne Kada Juhtimine: Tõmba, sihi ballistilise trajektoori joonega ja lase lahti! Lihtne ühe sõrmega juhtimine koos tuule ja füüsikaga arvestavate meisterlike laskudega.
+● Hull ja Plahvatusohtlik Arsenal: Vabasta bazookad, kassettpommid, kartulipudru granaadid, snaiperpüssid, dünamiit, miinid ja hävitavad õhurünnakud.
+● Naljakas Füüsika ja Tagasilöögi Hüpped: Kasuta relvade tagasilööki taktikaliste raketihüpete jaoks! Vaata, kuidas vaenlase kartulid põrkavad, paanitsevad ja lendavad üle kogu kaardi.
+● Kampaania ja 2 Mängijat Ühes Seadmes: Läbi taktikalisi missioone nutikate AI-bottide vastu või kutsu sõber kahe mängija duellile samas telefonis!
+● Bluetooth Duellid: Ühenda kaks lähedal asuvat telefoni ja võitle 1 vs 1 ilma interneti ja Wi-Fi-ta.
+● Mängi Offline Igal Pool: Naudi käigupõhiseid lahinguid ilma Wi-Fi-ta — optimeeritud kiireks laadimiseks igas telefonis.
+● Üksuse Kohandamine: Varusta oma kartulisõdureid sõjaväekiivrite, barettide, prillide ja ainulaadsete skinidega.
+
+Kas suudad tuule üle võimu saada ja täiusliku trikilasu sooritada? Laadi Great Potato War kohe alla ja alusta suurtükiväe kaost!
 ```

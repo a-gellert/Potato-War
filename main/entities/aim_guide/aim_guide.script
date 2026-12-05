@@ -173,8 +173,8 @@ local function show_trajectory(self, origin_x, origin_y, vx, vy, weapon, notify)
 		game_state.aim_target_x = last_pt.x
 		game_state.aim_target_y = last_pt.y
 
-		-- Alert enemy potatoes if directly targeted during player turn
-		if not game_state.is_bot_turn() then
+		-- Alert enemy potatoes if directly targeted during the local player's turn
+		if game_state.is_local_turn() then
 			for _, p in ipairs(game_state.potatoes) do
 				if p.is_alive and p.team ~= game_state.active_team and p.url then
 					local pdx = p.pos.x - last_pt.x
@@ -296,7 +296,7 @@ function on_input(self, action_id, action)
 		return false
 	end
 
-	if game_state.is_bot_turn() then
+	if not game_state.is_local_turn() then
 		return false
 	end
 

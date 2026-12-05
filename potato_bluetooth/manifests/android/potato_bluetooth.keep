@@ -1,0 +1,1 @@
+-keep,allowoptimization class com.turnbased.artillery.potato.war.bluetooth.** { *; }

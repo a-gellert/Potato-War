@@ -38,7 +38,7 @@ MODE select
   ├─ tutorial        → flat training ground, unlimited bazooka, scripted hints
   ├─ campaign        → level_config.LEVELS (18 levels) or a war-map sector battle
   ├─ quick_bot       → quick battle vs. bot
-  ├─ quick_pvp       → local hot-seat duel
+  ├─ quick_pvp       → local hot-seat duel (or a Bluetooth host/guest duel)
   └─ pvp_bots        → 3×3 bot battle
 
 start_game_match (main.script)
@@ -78,7 +78,7 @@ Turn rules:
 | `lua_modules/game_state.lua` | Turn manager, state machine, ammo/loadout facade, win check, cards |
 | `lua_modules/match_spawner.lua` | Spawns/removes potatoes, pickups, barrels, crates; safe-ground search |
 | `lua_modules/constants.lua` | World/turn/physics constants and logging |
-| `lua_modules/camera_controller.lua` | Camera position, zoom, screenshake, view matrix |
+| `lua_modules/bluetooth.lua`, `net.lua`, `net_battle.lua` | Android local wireless duels via Nearby Connections (see `docs/BLUETOOTH.md`) || `lua_modules/camera_controller.lua` | Camera position, zoom, screenshake, view matrix |
 | `lua_modules/battle_camera.lua` | Cinematic director: flyover, damage focus, projectile chase, victory |
 | `lua_modules/world_events.lua` | Timed airship raids and parachute supply crates |
 

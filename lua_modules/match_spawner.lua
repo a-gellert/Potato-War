@@ -302,8 +302,11 @@ function M.spawn_battle(self, ctx)
 		or (config and (config.enemy_count or config.red_count))
 		or level_config.get_enemy_count(active_level) or 1
 
-	-- Meta-progression: extra max HP and bonus starting weapons for the player's team
-	local meta_hp_bonus = meta_progression.get_max_hp_bonus()
+	-- Meta-progression: extra max HP and bonus starting weapons for the player's team.
+	-- Bluetooth duels are symmetric: both phones must spawn identical units, so profile bonuses
+	-- are disabled for the duration of the match.
+	local no_meta = (lobby_config and lobby_config.net_no_meta) or false
+	local meta_hp_bonus = no_meta and 0 or meta_progression.get_max_hp_bonus()
 	local player_max_hp = constants.PLAYER_HP + meta_hp_bonus
 	local player_hp = is_campaign
 		and math.min(player_profile.get_campaign_hp() or player_max_hp, player_max_hp)
@@ -341,7 +344,7 @@ function M.spawn_battle(self, ctx)
 				cur_hp = math.min((c_def.stats.base_hp or cur_max) + meta_hp_bonus, cur_max)
 			end
 			M.spawn_potato(self, x, constants.TEAM_BLUE, i, cur_hp, cur_max, from_wy, c_id, u_lvl,
-				meta_ammo_overrides(c_def))
+				no_meta and nil or meta_ammo_overrides(c_def))
 		end
 	end
 

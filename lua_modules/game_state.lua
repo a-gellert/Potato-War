@@ -103,6 +103,14 @@ M.active_potato = nil
 M.winner_team = nil
 M.settle_timer = 0
 
+-- Bluetooth duel state (see lua_modules/net.lua and lua_modules/net_battle.lua)
+M.net = nil            -- net session object while a Bluetooth match is running
+M.net_team = nil       -- team controlled by this device
+M.net_turn = 0         -- host turn counter / guest's last accepted turn
+M.net_waiting_turn = false
+M.net_wind = nil       -- wind sent by the host for the turn about to begin
+M.net_pending_turn = nil
+
 M.current_cards = nil -- { card1, card2 } during card select phase
 M.MAX_LOADOUT_SLOTS = 5
 M.player_loadout = { "grenade" } -- 5-slot active weapon stack
@@ -316,6 +324,10 @@ end
 function M.start_match(mode, campaign_lvl)
 	M.mode = mode or constants.MODE_CAMPAIGN
 	M.campaign_level = campaign_lvl or 1
+	M.net_turn = 0
+	M.net_waiting_turn = false
+	M.net_wind = nil
+	M.net_pending_turn = nil
 	inventory_manager.reset()
 	M.potatoes = {}
 	M.active_team = constants.TEAM_BLUE
@@ -405,6 +417,10 @@ function M.start_battle(lobby_config)
 	lobby_config = lobby_config or {}
 	M.mode = (lobby_config.opponent_type == "human") and constants.MODE_QUICK_PVP or constants.MODE_QUICK_BOT
 	M.campaign_level = 1
+	M.net_turn = 0
+	M.net_waiting_turn = false
+	M.net_wind = nil
+	M.net_pending_turn = nil
 	inventory_manager.reset()
 	M.potatoes = {}
 	M.active_team = constants.TEAM_BLUE
@@ -481,6 +497,21 @@ function M.is_bot_turn()
 	return M.active_team == constants.TEAM_RED
 end
 
+-- True only when this device may aim, move and fire right now. Bot turns and the opponent's
+-- turns over Bluetooth are both "not local", so every input gate can use this one function.
+function M.is_local_turn()
+	if M.state ~= constants.STATE_TURN_ACTIVE then
+		return false
+	end
+	if M.is_bot_turn() then
+		return false
+	end
+	if M.net and M.net_team and M.active_team ~= M.net_team then
+		return false
+	end
+	return true
+end
+
 -- Select next living potato for current active team
 function M.pick_active_potato()
 	local team_potatoes = {}
@@ -552,14 +583,34 @@ local function begin_current_turn()
 	M.pick_active_potato()
 	M.turn_timer = constants.TURN_DURATION
 
-	-- Dynamic Wind update for the new turn (0 to 30 m/s)
-	local wind_dir = (math.random() > 0.5) and 1 or -1
-	local wind_x = wind_dir * math.random(0, 30)
-	local wind_y = math.random(-3, 3)
+	-- Dynamic Wind update for the new turn (0 to 30 m/s).
+	-- Over Bluetooth the host rolls it and the guest applies the received vector, so both shells
+	-- fly through exactly the same wind.
+	local wind_x, wind_y
+	if M.net_wind then
+		wind_x = M.net_wind.x or 0
+		wind_y = M.net_wind.y or 0
+		M.net_wind = nil
+	else
+		local wind_dir = (math.random() > 0.5) and 1 or -1
+		wind_x = wind_dir * math.random(0, 30)
+		wind_y = math.random(-3, 3)
+	end
 	if M.mode == constants.MODE_TUTORIAL then
 		wind_x, wind_y = 0, 0
 	end
 	M.wind_vector = vmath.vector3(wind_x, wind_y, 0)
+
+	-- Bluetooth: the host owns the turn order. Send the active unit, wind and the pre-DoT snapshot
+	-- before applying turn-start damage, so the guest runs the exact same turn-start effects.
+	if M.net then
+		if M.net.is_host then
+			M.net_turn = (M.net_turn or 0) + 1
+		end
+		if M.net.on_local_turn then
+			M.net.on_local_turn(M.net_turn or 0, M.active_team, M.active_potato and M.active_potato.id, M.wind_vector)
+		end
+	end
 
 	-- Turn start triggers for active potato: skill cooldown and DoT / debuffs
 	if M.active_potato then
@@ -606,8 +657,121 @@ local function begin_current_turn()
 	M.set_state(constants.STATE_TURN_ACTIVE)
 end
 
+-- Bluetooth guest: apply the authoritative turn sent by the host.
+function M.net_apply_turn(turn_no, team, unit_id, wind, units)
+	if not M.net or M.net.is_host then
+		return
+	end
+	if M.state == constants.STATE_GAME_OVER then
+		return
+	end
+	-- The host may finish settling a few frames before us; hold its turn until our shell has landed
+	if M.state == constants.STATE_ACTION then
+		M.net_pending_turn = { n = turn_no, team = team, unit = unit_id, wind = wind, units = units }
+		return
+	end
+
+	-- If our local next_turn() has not run yet, apply the turn-end status decay here so the guest
+	-- matches the host (the first turn starts from INTRO and must not decay anything).
+	if not M.net_waiting_turn and (M.net_turn or 0) > 0 and M.state ~= constants.STATE_INTRO then
+		if M.active_potato and M.active_potato.is_alive then
+			decay_turn_end_statuses(M.active_potato)
+			if M.active_potato.url then
+				pcall(function() msg.post(M.active_potato.url, "on_turn_end") end)
+			end
+		end
+	end
+	if turn_no and M.net_turn and turn_no <= M.net_turn then
+		return
+	end
+	M.net_turn = turn_no or ((M.net_turn or 0) + 1)
+	M.net_waiting_turn = false
+	M.net_apply_snapshot(units)
+
+	M.active_team = team or M.active_team
+	M.net_wind = { x = (wind and wind.x) or 0, y = (wind and wind.y) or 0 }
+
+	-- Align the local rotation with the unit the host picked, then begin the turn normally.
+	local alive = {}
+	for _, p in ipairs(M.potatoes) do
+		if p.team == M.active_team and p.is_alive then
+			table.insert(alive, p)
+		end
+	end
+	local idx = 1
+	for i, p in ipairs(alive) do
+		if p.id == unit_id then
+			idx = i
+			break
+		end
+	end
+	M.team_turn_index[M.active_team] = idx
+
+	M.settle_timer = 0
+	begin_current_turn()
+end
+
+-- Overwrite the visual/logic state with the host's end-of-turn snapshot.
+function M.net_apply_snapshot(units)
+	if type(units) ~= "table" then
+		return
+	end
+	for _, u in ipairs(units) do
+		for _, p in ipairs(M.potatoes) do
+			if p.id == u.id then
+				if u.x then p.pos.x = u.x end
+				if u.y then p.pos.y = u.y end
+				if u.hp then p.hp = u.hp end
+				if u.max and u.max > 0 then p.max_hp = u.max end
+				if u.f then p.facing = u.f end
+				if u.alive ~= nil then
+					local alive = (u.alive == 1 or u.alive == true)
+					if p.is_alive and not alive then
+						p.is_dying = true
+					end
+					p.is_alive = alive
+				end
+				p.vel.x = 0
+				p.vel.y = 0
+				if p.url then
+					pcall(msg.post, p.url, "net_sync", {
+						x = p.pos.x,
+						y = p.pos.y,
+						hp = p.hp,
+						max_hp = p.max_hp,
+						facing = p.facing,
+						alive = p.is_alive,
+					})
+				end
+				break
+			end
+		end
+	end
+end
+
+-- Bluetooth guest: the host declares the winner.
+function M.net_apply_end(winner)
+	if not M.net or M.state == constants.STATE_GAME_OVER then
+		return
+	end
+	M.net_waiting_turn = false
+	M.net_pending_turn = nil
+	-- Show the local perspective: the guest may control the red team, but the result screens and
+	-- progression treat the local player as blue ("victory" == local win).
+	local local_winner = ((winner or 0) == M.net_team) and constants.TEAM_BLUE or constants.TEAM_RED
+	M.winner_team = local_winner
+	M.set_state(constants.STATE_GAME_OVER)
+	M.poki_gameplay_stop()
+	if M.on_game_over then
+		M.on_game_over(M.winner_team, 0, 0, 0, 0)
+	end
+end
+
 -- Skip intro flyover/countdown and begin turn immediately
 function M.skip_intro()
+	if M.net and (not M.net.go or not M.net.is_host) then
+		return
+	end
 	if M.state == constants.STATE_INTRO then
 		M.settle_timer = 0
 		begin_current_turn()
@@ -662,11 +826,23 @@ function M.next_turn()
 	if M.state == constants.STATE_GAME_OVER then
 		return
 	end
+	-- The guest waits for the host's "turn" packet instead of advancing on its own
+	if M.net and not M.net.is_host and M.net_waiting_turn then
+		return
+	end
 	if M.active_potato and M.active_potato.is_alive then
 		decay_turn_end_statuses(M.active_potato)
 		if M.active_potato.url then
 			pcall(function() msg.post(M.active_potato.url, "on_turn_end") end)
 		end
+	end
+
+	-- Bluetooth guest: freeze until the host sends the next authoritative turn
+	if M.net and not M.net.is_host then
+		M.net_waiting_turn = true
+		M.set_state(constants.STATE_SETTLING)
+		M.settle_timer = 0
+		return
 	end
 
 	-- Check match end
@@ -716,6 +892,9 @@ function M.next_turn()
 		end
 
 		M.poki_gameplay_stop()
+		if M.net and M.net.is_host and M.net.send_end then
+			M.net.send_end(M.winner_team)
+		end
 		if M.on_game_over then
 			M.on_game_over(M.winner_team, points_earned, hp_healed, current_hp, next_hp)
 		end
@@ -734,11 +913,26 @@ end
 function M.update(dt, active_projectiles_count)
 	active_projectiles_count = active_projectiles_count or 0
 
+	-- A turn packet that arrived while our own shell was still in the air is applied now
+	local pending = M.net_pending_turn
+	if pending and active_projectiles_count == 0
+		and (M.state == constants.STATE_SETTLING or M.state == constants.STATE_INTRO) then
+		M.net_pending_turn = nil
+		M.net_apply_turn(pending.n, pending.team, pending.unit, pending.wind, pending.units)
+		return
+	end
+
 	if M.state == constants.STATE_INTRO then
-		M.settle_timer = M.settle_timer + dt
-		if M.settle_timer >= 2.0 then
+		-- Over Bluetooth both devices must have built the same match before the first turn starts.
+		-- Only the host leaves the intro on its own; the guest begins when the host's turn arrives.
+		if M.net and (not M.net.go or not M.net.is_host) then
 			M.settle_timer = 0
-			begin_current_turn()
+		else
+			M.settle_timer = M.settle_timer + dt
+			if M.settle_timer >= 2.0 then
+				M.settle_timer = 0
+				begin_current_turn()
+			end
 		end
 
 	elseif M.state == constants.STATE_CARD_SELECT then

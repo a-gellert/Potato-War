@@ -172,7 +172,8 @@ function M.fire(self, message)
 	local shooter = message.owner_id and find_potato(message.owner_id)
 
 	-- Player weapon usage (bots are not tracked: they would drown the player funnel).
-	if shooter and shooter.team == constants.TEAM_BLUE then
+	-- Remote Bluetooth shots are simulated for visuals only and must not be counted again.
+	if shooter and shooter.team == constants.TEAM_BLUE and not message.__net then
 		analytics.design_event("weapon:used:" .. tostring(weapon.id))
 	end
 

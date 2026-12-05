@@ -113,6 +113,8 @@ function M.update_badges(self, dt)
 	end
 
 	local is_blue = (p.team == constants.TEAM_BLUE)
+	local my_team = game_state.net_team or constants.TEAM_BLUE
+	local is_local = (p.team == my_team)
 	local prefix = is_blue and "marker_player" or "marker_enemy"
 	local bg = gui.get_node(prefix .. "_bg")
 
@@ -120,7 +122,7 @@ function M.update_badges(self, dt)
 	gui.set_enabled(gui.get_node("marker_enemy_bg"), not is_blue)
 
 	local hp_pct = math.max(0.01, math.min(1.0, (p.hp or 100) / (p.max_hp or 100)))
-	local default_name = i18n.t(is_blue and "name_you" or "name_enemy")
+	local default_name = i18n.t(is_local and "name_you" or "name_enemy")
 
 	local status_suffix = ""
 	if p.statuses then

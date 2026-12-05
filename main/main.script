@@ -24,6 +24,7 @@ local world_events = require("lua_modules.world_events")
 local match_results = require("lua_modules.match_results")
 local progression = require("lua_modules.progression")
 local meta_progression = require("lua_modules.meta_progression")
+local net_battle = require("lua_modules.net_battle")
 local sdk = require("main.sdk")
 
 -- Control Mode Flag: "auto" (Mobile=slingshot, PC=direct), "direct", or "slingshot"
@@ -116,6 +117,15 @@ end
 
 local function start_game_match(self, mode, level, lobby_config)
 	match_spawner.clear(self)
+
+	-- A regular match started after a Bluetooth one must not keep the network authority flags
+	if not (lobby_config and lobby_config.is_net) then
+		game_state.net = nil
+		game_state.net_team = nil
+		game_state.net_waiting_turn = false
+		game_state.net_wind = nil
+		game_state.net_pending_turn = nil
+	end
 	-- Only war-map battles carry a sector: a quick battle must not be scored against a sector
 	-- left active by an abandoned (quit from pause) sector battle
 	if not (lobby_config and lobby_config.sector_id) then
@@ -196,7 +206,12 @@ local function start_game_match(self, mode, level, lobby_config)
 	-- Generate terrain grid synchronously first so spawning uses the new level's terrain
 	local grid_w = is_campaign and constants.TERRAIN_WIDTH or constants.PVP_TERRAIN_WIDTH
 	terrain_grid.init(grid_w, constants.TERRAIN_HEIGHT, constants.TERRAIN_SCALE)
-	terrain_grid.generate(terrain_preset, active_level, is_defense)
+	-- Bluetooth: the host's seed drives terrain AND spawns, so both phones build the same arena.
+	local net_seed = (lobby_config and lobby_config.is_net and lobby_config.net_seed) or nil
+	if net_seed then
+		math.randomseed(net_seed)
+	end
+	terrain_grid.generate(terrain_preset, active_level, is_defense, net_seed)
 	msg.post("/terrain#terrain", "generate_terrain", {
 		preset = terrain_preset,
 		biome = biome,
@@ -264,6 +279,14 @@ local function start_game_match(self, mode, level, lobby_config)
 end
 
 local function leave_match(self)
+	if game_state.net then
+		game_state.net.disconnect(true)
+		game_state.net = nil
+		game_state.net_team = nil
+		game_state.net_waiting_turn = false
+		game_state.net_wind = nil
+		game_state.net_pending_turn = nil
+	end
 	game_state.is_paused = false
 	self.hitstop = 0
 	pcall(msg.post, "/gui_loading#gui", "start_loading", {
@@ -380,6 +403,8 @@ function init(self)
 	math.randomseed(os.time())
 	math.random(); math.random()
 	msg.post(".", "acquire_input_focus")
+	-- Wire the Bluetooth session to the match state machine (safe on platforms without BT)
+	net_battle.install()
 	constants.log(">>> INIT STEP 1: sound_manager.init()")
 	sound_manager.init()
 	game_state.aim_control_mode = resolve_aim_control_mode(self)
@@ -506,6 +531,8 @@ function init(self)
 end
 
 function update(self, dt)
+	-- Poll the Bluetooth transport even while paused so a disconnect is noticed promptly
+	net_battle.update(self, dt)
 	if game_state.is_paused or sdk.ad_showing or sdk.ad_requested then
 		return
 	end
@@ -576,7 +603,9 @@ function on_input(self, action_id, action)
 	end
 
 	if (action_id == hash("inventory") or action_id == hash("key_q")) and action.pressed then
-		msg.post("/gui_hud#gui", "toggle_inventory")
+		if game_state.is_local_turn() then
+			msg.post("/gui_hud#gui", "toggle_inventory")
+		end
 		return true
 	end
 
@@ -668,10 +697,24 @@ function on_message(self, message_id, message, sender)
 		player_control.jump()
 
 	elseif message_id == hash("fire_weapon") then
+		-- Local shot in a Bluetooth duel: send the exact launch parameters before applying it.
+		-- The peer runs the same ballistics; the host corrects any drift with the next turn snapshot.
+		if not message.__net then
+			net_battle.broadcast_shot(message)
+		end
 		if game_state.mode == constants.MODE_TUTORIAL or (tutorial.is_active and tutorial.is_active()) then
 			tutorial.on_shot()
 		end
 		weapon_fire.fire(self, message)
+
+	elseif message_id == hash("net_start_match") then
+		start_game_match(self, nil, 1, message)
+
+	elseif message_id == hash("net_disconnected") then
+		constants.log(">>> [net] Nearby link lost")
+		if game_state.state ~= constants.STATE_MENU then
+			leave_match(self)
+		end
 
 	elseif message_id == hash("spawn_explosion") then
 		if not message.silent then
