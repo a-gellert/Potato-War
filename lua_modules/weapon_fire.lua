@@ -182,7 +182,7 @@ function M.fire(self, message)
 		for _, p in ipairs(game_state.potatoes) do
 			if p.id == message.owner_id and p.url then
 				msg.post(p.url, "on_recoil")
-				if p.team == constants.TEAM_BLUE then
+				if p.team == constants.TEAM_BLUE or game_state.mode == constants.MODE_QUICK_PVP then
 					game_state.consume_ammo(message.weapon_id or "grenade")
 				elseif BOT_LIMITED[weapon.id] then
 					inventory_manager.consume_ammo(p.id, weapon.id)

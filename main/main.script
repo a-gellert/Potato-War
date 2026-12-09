@@ -118,7 +118,7 @@ end
 local function start_game_match(self, mode, level, lobby_config)
 	match_spawner.clear(self)
 
-	-- A regular match started after a Bluetooth one must not keep the network authority flags
+	-- A regular match started after a local wireless one must not keep the network authority flags
 	if not (lobby_config and lobby_config.is_net) then
 		game_state.net = nil
 		game_state.net_team = nil
@@ -206,7 +206,7 @@ local function start_game_match(self, mode, level, lobby_config)
 	-- Generate terrain grid synchronously first so spawning uses the new level's terrain
 	local grid_w = is_campaign and constants.TERRAIN_WIDTH or constants.PVP_TERRAIN_WIDTH
 	terrain_grid.init(grid_w, constants.TERRAIN_HEIGHT, constants.TERRAIN_SCALE)
-	-- Bluetooth: the host's seed drives terrain AND spawns, so both phones build the same arena.
+	-- Local wireless: the host's seed drives terrain AND spawns, so both phones build the same arena.
 	local net_seed = (lobby_config and lobby_config.is_net and lobby_config.net_seed) or nil
 	if net_seed then
 		math.randomseed(net_seed)
@@ -403,7 +403,7 @@ function init(self)
 	math.randomseed(os.time())
 	math.random(); math.random()
 	msg.post(".", "acquire_input_focus")
-	-- Wire the Bluetooth session to the match state machine (safe on platforms without BT)
+	-- Wire the local wireless session to the match state machine (safe on all platforms)
 	net_battle.install()
 	constants.log(">>> INIT STEP 1: sound_manager.init()")
 	sound_manager.init()
@@ -531,7 +531,7 @@ function init(self)
 end
 
 function update(self, dt)
-	-- Poll the Bluetooth transport even while paused so a disconnect is noticed promptly
+	-- Poll the local wireless transport even while paused so a disconnect is noticed promptly
 	net_battle.update(self, dt)
 	if game_state.is_paused or sdk.ad_showing or sdk.ad_requested then
 		return
@@ -697,9 +697,11 @@ function on_message(self, message_id, message, sender)
 		player_control.jump()
 
 	elseif message_id == hash("fire_weapon") then
-		-- Local shot in a Bluetooth duel: send the exact launch parameters before applying it.
+		-- Local shot in a nearby duel: send the exact launch parameters before applying it.
 		-- The peer runs the same ballistics; the host corrects any drift with the next turn snapshot.
-		if not message.__net then
+		if message.__net then
+			net_battle.on_local_fire_applied()
+		else
 			net_battle.broadcast_shot(message)
 		end
 		if game_state.mode == constants.MODE_TUTORIAL or (tutorial.is_active and tutorial.is_active()) then

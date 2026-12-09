@@ -103,8 +103,8 @@ M.active_potato = nil
 M.winner_team = nil
 M.settle_timer = 0
 
--- Bluetooth duel state (see lua_modules/net.lua and lua_modules/net_battle.lua)
-M.net = nil            -- net session object while a Bluetooth match is running
+-- Local wireless duel state (see lua_modules/net.lua and lua_modules/net_battle.lua)
+M.net = nil            -- net session object while a local wireless match is running
 M.net_team = nil       -- team controlled by this device
 M.net_turn = 0         -- host turn counter / guest's last accepted turn
 M.net_waiting_turn = false
@@ -498,7 +498,7 @@ function M.is_bot_turn()
 end
 
 -- True only when this device may aim, move and fire right now. Bot turns and the opponent's
--- turns over Bluetooth are both "not local", so every input gate can use this one function.
+-- turns in a nearby duel are both "not local", so every input gate can use this one function.
 function M.is_local_turn()
 	if M.state ~= constants.STATE_TURN_ACTIVE then
 		return false
@@ -584,7 +584,7 @@ local function begin_current_turn()
 	M.turn_timer = constants.TURN_DURATION
 
 	-- Dynamic Wind update for the new turn (0 to 30 m/s).
-	-- Over Bluetooth the host rolls it and the guest applies the received vector, so both shells
+	-- In a local wireless duel the host rolls it and the guest applies the received vector, so both shells
 	-- fly through exactly the same wind.
 	local wind_x, wind_y
 	if M.net_wind then
@@ -601,7 +601,7 @@ local function begin_current_turn()
 	end
 	M.wind_vector = vmath.vector3(wind_x, wind_y, 0)
 
-	-- Bluetooth: the host owns the turn order. Send the active unit, wind and the pre-DoT snapshot
+	-- Local wireless: the host owns the turn order. Send the active unit, wind and the pre-DoT snapshot
 	-- before applying turn-start damage, so the guest runs the exact same turn-start effects.
 	if M.net then
 		if M.net.is_host then
@@ -635,7 +635,7 @@ local function begin_current_turn()
 	sound_manager.play(M.is_bot_turn() and "turn_enemy" or "turn_player")
 
 	-- Ensure selected weapon is valid and matches active potato
-	if M.active_team == constants.TEAM_BLUE then
+	if not M.is_bot_turn() then
 		local unit_weapon = "grenade"
 		if M.active_potato and M.active_potato.id and inventory_manager.inventories[M.active_potato.id] then
 			local inv = inventory_manager.get(M.active_potato.id)
@@ -657,7 +657,7 @@ local function begin_current_turn()
 	M.set_state(constants.STATE_TURN_ACTIVE)
 end
 
--- Bluetooth guest: apply the authoritative turn sent by the host.
+-- Guest: apply the authoritative turn sent by the host.
 function M.net_apply_turn(turn_no, team, unit_id, wind, units)
 	if not M.net or M.net.is_host then
 		return
@@ -682,10 +682,12 @@ function M.net_apply_turn(turn_no, team, unit_id, wind, units)
 		end
 	end
 	if turn_no and M.net_turn and turn_no <= M.net_turn then
+		print("[net] guest: stale turn " .. tostring(turn_no) .. " <= " .. tostring(M.net_turn))
 		return
 	end
 	M.net_turn = turn_no or ((M.net_turn or 0) + 1)
 	M.net_waiting_turn = false
+	print("[net] guest: turn " .. tostring(M.net_turn) .. " team=" .. tostring(team))
 	M.net_apply_snapshot(units)
 
 	M.active_team = team or M.active_team
@@ -749,7 +751,7 @@ function M.net_apply_snapshot(units)
 	end
 end
 
--- Bluetooth guest: the host declares the winner.
+-- Guest: the host declares the winner.
 function M.net_apply_end(winner)
 	if not M.net or M.state == constants.STATE_GAME_OVER then
 		return
@@ -837,7 +839,7 @@ function M.next_turn()
 		end
 	end
 
-	-- Bluetooth guest: freeze until the host sends the next authoritative turn
+	-- Guest: freeze until the host sends the next authoritative turn
 	if M.net and not M.net.is_host then
 		M.net_waiting_turn = true
 		M.set_state(constants.STATE_SETTLING)
@@ -923,7 +925,7 @@ function M.update(dt, active_projectiles_count)
 	end
 
 	if M.state == constants.STATE_INTRO then
-		-- Over Bluetooth both devices must have built the same match before the first turn starts.
+		-- In a nearby duel both devices must have built the same match before the first turn starts.
 		-- Only the host leaves the intro on its own; the guest begins when the host's turn arrives.
 		if M.net and (not M.net.go or not M.net.is_host) then
 			M.settle_timer = 0
@@ -966,8 +968,10 @@ function M.update(dt, active_projectiles_count)
 			M.on_timer_updated(math.max(0, math.ceil(M.turn_timer)), M.turn_timer / constants.TURN_DURATION)
 		end
 
-		-- Turn timeout (15 seconds exceeded!)
-		if M.turn_timer <= 0 then
+		-- Turn timeout (15 seconds exceeded!). When waiting for the peer over Bluetooth, give
+		-- a 1s grace window so a shot fired right before timeout is not dropped by link latency.
+		local timeout_at = (M.net and M.net_team and M.active_team ~= M.net_team) and -1.0 or 0
+		if M.turn_timer <= timeout_at then
 			M.on_action_fired() -- Switch to settling
 		end
 

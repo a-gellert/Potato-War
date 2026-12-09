@@ -681,11 +681,11 @@ function M.update_projectile(proj, dt, terrain, potatoes, wind_vector)
 				local dir_y = proj.vel.y / speed
 				local final_x = thx + dir_x * drill_dist
 				local final_y = thy + dir_y * drill_dist
-				if terrain and terrain.carve_circle then
-					terrain.carve_circle(thx + dir_x * 15, thy + dir_y * 15, 10)
-					terrain.carve_circle(thx + dir_x * 35, thy + dir_y * 35, 11)
-					terrain.carve_circle(thx + dir_x * 55, thy + dir_y * 55, 12)
-				end
+				proj.drill_craters = {
+					{ x = thx + dir_x * 15, y = thy + dir_y * 15, r = 10 },
+					{ x = thx + dir_x * 35, y = thy + dir_y * 35, r = 11 },
+					{ x = thx + dir_x * 55, y = thy + dir_y * 55, r = 12 },
+				}
 				proj.pos.x = final_x
 				proj.pos.y = final_y
 				return "explode", final_x, final_y

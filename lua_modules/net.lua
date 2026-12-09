@@ -34,9 +34,14 @@ M.devices = {}
 M.last_error = nil
 M.match_config = nil
 M.pending_config = nil
+M.match_started = false
+M.last_turn = nil
 
 local handlers = {}
 local pending_messages = {}
+local hs_timer = 0
+local start_emitted = false
+local go_emitted = false
 local last_rx = 0
 local ping_timer = 0
 local closing = false
@@ -77,8 +82,13 @@ local function reset_session()
 	M.local_name = ""
 	M.match_config = nil
 	M.pending_config = nil
+	M.match_started = false
+	M.last_turn = nil
 	M.last_error = nil
 	pending_messages = {}
+	hs_timer = 0
+	start_emitted = false
+	go_emitted = false
 	last_rx = 0
 	ping_timer = 0
 	closing = false
@@ -249,26 +259,70 @@ function M.send_shot(payload, turn)
 			vy = payload.vel_y,
 			owner = payload.owner_id,
 			tx = payload.target_x,
+			f = payload.facing,
+			px = payload.potato_x,
+			py = payload.potato_y,
 		},
 	})
 end
 
-function M.send_move(id, x, y, facing)
-	return M.send({ type = "move", id = id, x = x, y = y, facing = facing })
+function M.send_move(id, x, y, facing, vx, vy, grounded, jumped)
+	return M.send({
+		type = "move",
+		id = id,
+		x = x,
+		y = y,
+		facing = facing,
+		vx = vx,
+		vy = vy,
+		g = grounded and 1 or 0,
+		j = jumped and 1 or nil,
+	})
 end
 
-function M.send_turn(n, team, unit_id, wind, units)
+function M.send_aim(id, vx, vy, facing)
+	return M.send({ type = "aim", id = id, vx = vx, vy = vy, f = facing })
+end
+
+function M.send_weapon(id, weapon_id)
+	return M.send({ type = "weapon", id = id, w = weapon_id })
+end
+
+function M.send_crater(cid, x, y, r, burst)
 	if not M.is_host then
 		return false
 	end
 	return M.send({
+		type = "crater",
+		cid = cid,
+		x = x,
+		y = y,
+		r = r,
+		b = burst and 1 or nil,
+	})
+end
+
+function M.send_turn(n, team, unit_id, wind, units, craters)
+	if not M.is_host then
+		return false
+	end
+	local packet = {
 		type = "turn",
 		n = n,
 		team = team,
 		unit = unit_id,
 		wind = wind and { x = wind.x or 0, y = wind.y or 0 } or { x = 0, y = 0 },
 		units = units,
-	})
+		craters = (craters and #craters > 0) and craters or nil,
+	}
+	-- Kept so a guest that missed the packet can ask for it again
+	M.last_turn = packet
+	print("[net] host -> turn " .. tostring(n) .. " team=" .. tostring(team))
+	return M.send(packet)
+end
+
+function M.request_resync()
+	return M.send({ type = "resync" })
 end
 
 function M.send_end(winner)
@@ -280,51 +334,75 @@ end
 
 -- ------------------------------------------------------------------ incoming
 
+-- Host: (re)send the match settings. Safe to call repeatedly; the match is started only once.
+local function send_start()
+	local config = M.pending_config or M.match_config or {}
+	config.is_net = true
+	config.opponent_type = "human"
+	config.net_role = "host"
+	config.net_no_meta = true
+	config.net_seed = config.net_seed or math.random(1, 99999)
+	M.match_config = config
+	print("[net] host -> start")
+	M.send({
+		type = "start",
+		config = config,
+		seed = config.net_seed,
+		name = local_name(),
+	})
+	if not start_emitted then
+		start_emitted = true
+		M.match_started = true
+		emit("start", config)
+	end
+end
+
 local function handle_message(msg)
 	local kind = msg.type
 	if kind == "hello" then
 		M.peer_name = msg.name or M.peer_name
+		print("[net] hello from " .. tostring(M.peer_name))
 		emit("peer", msg)
 		if M.role == "host" then
-			local config = M.pending_config or {}
-			config.is_net = true
-			config.opponent_type = "human"
-			config.net_role = "host"
-			config.net_no_meta = true
-			config.net_seed = config.net_seed or math.random(1, 99999)
-			M.match_config = config
-			M.send({
-				type = "start",
-				config = config,
-				seed = config.net_seed,
-				name = local_name(),
-			})
-			emit("start", config)
+			send_start()
 		end
 
 	elseif kind == "start" then
 		if M.role == "guest" then
-			local config = msg.config or {}
-			config.is_net = true
-			config.opponent_type = "human"
-			config.net_role = "guest"
-			config.net_no_meta = true
-			config.net_seed = msg.seed or config.net_seed or math.random(1, 99999)
-			M.match_config = config
+			if not start_emitted then
+				local config = msg.config or {}
+				config.is_net = true
+				config.opponent_type = "human"
+				config.net_role = "guest"
+				config.net_no_meta = true
+				config.net_seed = msg.seed or config.net_seed or math.random(1, 99999)
+				M.match_config = config
+				start_emitted = true
+				M.match_started = true
+				print("[net] guest: start received")
+				emit("start", config)
+			end
 			M.send({ type = "ready" })
-			emit("start", config)
 		end
 
 	elseif kind == "ready" then
 		if M.role == "host" then
 			M.go = true
+			print("[net] host: ready -> go")
 			M.send({ type = "go" })
-			emit("go")
+			if not go_emitted then
+				go_emitted = true
+				emit("go")
+			end
 		end
 
 	elseif kind == "go" then
 		M.go = true
-		emit("go")
+		if not go_emitted then
+			go_emitted = true
+			print("[net] guest: go")
+			emit("go")
+		end
 
 	elseif kind == "turn" then
 		emit("turn", msg)
@@ -335,11 +413,30 @@ local function handle_message(msg)
 	elseif kind == "move" then
 		emit("move", msg)
 
+	elseif kind == "aim" then
+		emit("aim", msg)
+
+	elseif kind == "weapon" then
+		emit("weapon", msg)
+
+	elseif kind == "crater" then
+		emit("crater", msg)
+
 	elseif kind == "sync" then
 		emit("sync", msg)
 
 	elseif kind == "end" then
 		emit("end", msg)
+
+	elseif kind == "resync" then
+		if M.role == "host" then
+			if M.last_turn then
+				print("[net] host -> resend last turn")
+				M.send(M.last_turn)
+			else
+				send_start()
+			end
+		end
 
 	elseif kind == "ping" then
 		M.send({ type = "pong" })
@@ -352,6 +449,9 @@ local function handle_message(msg)
 		bt.close()
 		M.state = "closed"
 		emit("disconnect", { reason = "peer" })
+
+	else
+		print("[net] unknown message type: " .. tostring(kind))
 	end
 end
 
@@ -389,8 +489,15 @@ local function handle_event(ev)
 		M.peer_name = ev.name or ""
 		last_rx = 0
 		ping_timer = 0
+		hs_timer = 0
+		print("[net] connected role=" .. tostring(M.role) .. " peer=" .. tostring(M.peer_name))
 		emit("connected", ev)
 		M.send({ type = "hello", v = 1, name = local_name(), host = M.is_host })
+		-- Do not wait for the peer's hello: the host sends the settings right away and repeats
+		-- them until the guest acknowledges. A payload sent during connection setup may be lost.
+		if M.role == "host" then
+			send_start()
+		end
 		-- Nearby can deliver a payload a moment before its connection result reaches Lua; replay
 		-- anything that arrived early so the handshake cannot lose the first hello/start.
 		local early = pending_messages
@@ -412,6 +519,11 @@ local function handle_event(ev)
 
 	elseif kind == "error" then
 		M.last_error = { code = ev.code or "error", message = ev.message or "" }
+		-- Advertising/discovery/connecting failed: return to idle so the UI retry logic runs
+		-- (after the user grants the permission the action is retried automatically).
+		if M.state == "listening" or M.state == "discovering" or M.state == "connecting" then
+			M.state = "idle"
+		end
 		emit("error", M.last_error)
 
 	elseif kind == "disconnected" then
@@ -437,6 +549,18 @@ function M.update(dt)
 			ping_timer = 0
 			M.send({ type = "ping" })
 		end
+
+		-- Handshake retry: a payload sent while the connection was still settling may be lost.
+		hs_timer = hs_timer + dt
+		if hs_timer >= 1.0 then
+			hs_timer = 0
+			if M.role == "host" and not M.go then
+				send_start()
+			elseif M.role == "guest" and start_emitted and not M.go then
+				M.send({ type = "ready" })
+			end
+		end
+
 		if last_rx > TIMEOUT then
 			closing = true
 			bt.close()

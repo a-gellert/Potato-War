@@ -4,6 +4,7 @@
 
 local constants = require("lua_modules.constants")
 local game_state = require("lua_modules.game_state")
+local net_battle = require("lua_modules.net_battle")
 local terrain_grid = require("lua_modules.terrain_grid")
 local terrain_painter = require("lua_modules.terrain_painter")
 local camera_controller = require("lua_modules.camera_controller")
@@ -661,10 +662,18 @@ function on_message(self, message_id, message, sender)
 		end
 
 	elseif message_id == hash("carve_crater") then
+		-- Guest relies on the host's authoritative crater events so RNG/dt drift never diverges terrain
+		if game_state.net and not game_state.net.is_host and not message.__net_crater then
+			return
+		end
 		local cx = message.x or 0
 		local cy = message.y or 0
 		local r = message.radius or 30
 		constants.log(">>> TERRAIN ON_MESSAGE CARVE_CRATER at:", cx, cy, "r:", r)
+
+		if game_state.net and game_state.net.is_host and not message.__net_crater then
+			net_battle.on_local_crater(cx, cy, r, message.spawn_burst)
+		end
 
 		local min_gx, min_gy, max_gx, max_gy, cleared = terrain_grid.carve_circle(cx, cy, r)
 		if cleared > 0 and self.is_initialized and self.stream then

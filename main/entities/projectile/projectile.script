@@ -246,6 +246,12 @@ local function detonate(self, hit_x, hit_y, direct_hit_potato)
 
 	else
 		-- Standard explosion (Rifle, Grenade, Bazooka, Shotgun, Burst, Holy Grenade, Drill, Garlic)
+		if self.drill_craters then
+			for _, dc in ipairs(self.drill_craters) do
+				msg.post("/terrain#terrain", "carve_crater", { x = dc.x, y = dc.y, radius = dc.r })
+			end
+			self.drill_craters = nil
+		end
 		local crater_r = self.weapon.crater_radius or self.weapon.blast_radius
 		msg.post("/terrain#terrain", "carve_crater", {
 			x = hit_x,

@@ -40,6 +40,7 @@ function M.jump()
 	end
 	local potato = game_state.active_potato
 	if potato and potato.is_alive and physics_sim.jump_potato(potato, 1) then
+		game_state.net_just_jumped = true
 		if potato.url then
 			msg.post(potato.url, "on_jump")
 		end

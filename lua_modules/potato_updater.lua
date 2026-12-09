@@ -104,7 +104,10 @@ function M.update(dt)
 	for _, p in ipairs(game_state.potatoes) do
 		if p.is_alive or p.is_dying then
 			local was_grounded = p.is_grounded
-			local result, impact = physics_sim.step_potato(p, dt, terrain_grid, game_state.wind_vector)
+			local result, impact = nil, 0
+			if not p.net_skip_physics then
+				result, impact = physics_sim.step_potato(p, dt, terrain_grid, game_state.wind_vector)
+			end
 			if p.url then
 				if result == "tutorial_rescue" then
 					go.set_position(p.pos, p.url)
