@@ -85,15 +85,31 @@ local function on_free(self)
 		status(self, i18n.t("ui_daily_next"))
 		return
 	end
+	if self.store.free_pending then
+		return
+	end
+	self.store.free_pending = true
 	game_state.poki_rewarded_break(function(success)
+		self.store.free_pending = false
 		if success and daily_rewards.grant_ad_coins() then
-			sound_manager.play("coins")
-			status(self, "+" .. daily_rewards.AD_COINS, kit.C.gold)
-			if self.on_changed then self.on_changed() end
+			-- The Playgama reward callback runs in the SDK script's context; gui.* there raises
+			-- "Node used in the wrong scene". The menu GUI applies the result from its own scene.
+			msg.post("/gui_menu#gui", "store_free_done")
 		end
-		M.refresh(self)
-		refresh_soon(self)
 	end)
+end
+
+-- Runs in the main menu's GUI script context (main_menu.gui_script on_message).
+function M.on_free_done(self)
+	if not self.store then
+		return
+	end
+	sound_manager.play("coins")
+	status(self, "+" .. daily_rewards.AD_COINS, kit.C.gold)
+	if self.on_changed then
+		self.on_changed()
+	end
+	M.refresh(self)
 end
 
 local function on_buy(self, offer)
@@ -180,47 +196,20 @@ function M.paywall(self, reason)
 	status(self, reason, kit.C.red)
 end
 
--- While the shop is open, keep the visible text in sync with the profile: portals can deliver
--- rewards/currency changes without a UI event, so a light 10 Hz redraw acts as a safety net.
-local function stop_tick(self)
-	local win = self.store
-	if win and win.tick_timer then
-		pcall(timer.cancel, win.tick_timer)
-		win.tick_timer = nil
-	end
-end
-
-local function start_tick(self)
-	local win = self.store
-	if not win then return end
-	stop_tick(self)
-	local ok, handle = pcall(timer.delay, 0.1, true, function()
-		if gui.is_enabled(win.root) then
-			M.refresh(self)
-			if self.on_changed then self.on_changed() end
-		end
-	end)
-	if ok then
-		win.tick_timer = handle
-	end
-end
-
 function M.show(self, visible)
 	gui.set_enabled(self.store.root, visible)
 	if visible then
 		self.store.busy = false
+		self.store.free_pending = false
 		status(self, "")
 		M.refresh(self)
 		kit.pop_in(self.store.panel)
-		start_tick(self)
 		-- Prices come from the platform catalog; redraw once they arrive
 		sdk.refresh_catalog(function()
 			if gui.is_enabled(self.store.root) then
 				M.refresh(self)
 			end
 		end)
-	else
-		stop_tick(self)
 	end
 end
 

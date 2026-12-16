@@ -54,7 +54,8 @@ function M.build(self, on_close)
 		d.check = kit.icon(d.node, "ic_check", 22, -22, 30)
 		win.days[i] = d
 	end
-	win.hint = kit.text(p, "", 0, -42, 16, { font = "label", color = kit.C.muted, max_w = 600 })
+	-- Between the loot cards (bottom at -85) and the button row (top at -108), clear of both
+	win.hint = kit.text(p, "", 0, -97, 16, { font = "label", color = kit.C.muted, max_w = 600 })
 
 	win.slots = {}
 	for i = 1, SLOTS do
@@ -115,10 +116,37 @@ function M.refresh(self)
 	gui.set_enabled(win.claim.node, can)
 	gui.set_enabled(win.double.node, not can and self.daily_loot ~= nil and not self.daily_doubled)
 	gui.set_enabled(win.ok.node, not can)
+	-- Safety net for a reward confirmed while this window was open: the ad callback cannot touch
+	-- gui nodes itself (it runs in the SDK's script context on Playgama), so the doubled amounts
+	-- are kept in daily_shown and applied here, in the menu's own GUI scene.
+	local shown = self.daily_shown
+	if shown and not can then
+		for i, s in ipairs(win.slots) do
+			local item = shown[i]
+			if item and item.amount then
+				local amount = "+" .. kit.num(item.amount)
+				if gui.get_text(s.amount) ~= amount then
+					gui.set_text(s.amount, amount)
+					kit.fit_text(s.amount, 60, 13, "label")
+				end
+			end
+		end
+	end
+	-- The rewarded ad can be confirmed while this window is open (Playgama grants at the
+	-- "rewarded" state, before the ad closes), so the doubled notice is part of the refresh.
+	local hint, hint_color
 	if can then
-		kit.set_text(win.hint, i18n.t("ui_daily_hint"), 600, 16, "label")
+		hint, hint_color = i18n.t("ui_daily_hint"), kit.C.muted
+	elseif self.daily_doubled then
+		hint, hint_color = i18n.t("ui_doubled"), kit.C.green
 	elseif not self.daily_loot then
-		kit.set_text(win.hint, i18n.t("ui_daily_next"), 600, 16, "label")
+		hint, hint_color = i18n.t("ui_daily_next"), kit.C.muted
+	end
+	if hint then
+		if gui.get_text(win.hint) ~= hint then
+			kit.set_text(win.hint, hint, 600, 16, "label")
+		end
+		gui.set_color(win.hint, hint_color)
 	end
 end
 
@@ -128,7 +156,9 @@ function M.claim(self)
 		return
 	end
 	self.daily_loot = loot
+	self.daily_shown = nil
 	self.daily_doubled = false
+	self.daily_ad_pending = false
 	sound_manager.play("coins")
 	gui.set_text(self.daily.hint, "")
 	show_loot(self, loot)
@@ -140,14 +170,18 @@ end
 
 -- Rewarded ad: the same reward once more (hats excluded, see daily_rewards.double)
 function M.double(self)
-	if not self.daily_loot or self.daily_doubled then
+	if not self.daily_loot or self.daily_doubled or self.daily_ad_pending then
 		return
 	end
+	self.daily_ad_pending = true
 	game_state.poki_rewarded_break(function(success)
+		self.daily_ad_pending = false
 		if not success then
 			return
 		end
-		self.daily_doubled = true
+		-- On Playgama the reward is confirmed from a timer owned by the SDK script, where gui.*
+		-- raises "Node used in the wrong scene". Apply the data here and let the menu GUI script
+		-- draw the result through a message (messages run in the receiver's own scene).
 		local extra = daily_rewards.double(self.daily_loot)
 		local shown = {}
 		for _, item in ipairs(self.daily_loot) do
@@ -160,14 +194,24 @@ function M.double(self)
 			end
 			table.insert(shown, copy)
 		end
-		show_loot(self, shown)
-		sound_manager.play("coins")
-		kit.set_text(self.daily.hint, i18n.t("ui_doubled"), 600, 16, "label")
-		M.refresh(self)
-		if self.on_changed then
-			self.on_changed()
-		end
+		self.daily_doubled = true
+		self.daily_shown = shown
+		msg.post("/gui_menu#gui", "daily_double_done")
 	end)
+end
+
+-- Runs in the main menu's GUI script context (main_menu.gui_script on_message).
+function M.on_double_done(self)
+	local win = self.daily
+	if not win or not self.daily_shown then
+		return
+	end
+	show_loot(self, self.daily_shown)
+	sound_manager.play("coins")
+	M.refresh(self)
+	if self.on_changed then
+		self.on_changed()
+	end
 end
 
 function M.show(self, visible)

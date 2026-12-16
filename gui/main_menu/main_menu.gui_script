@@ -125,6 +125,19 @@ function update(self, dt)
 	if mod and mod.update then
 		mod.update(self, dt)
 	end
+	-- Keep the open window and the top bar in sync with the profile. Some portals deliver
+	-- rewarded-ad results late and without a UI event, so a 10 Hz refresh shows the new
+	-- balance immediately instead of only when the window is closed.
+	if self.window then
+		self.ui_refresh_timer = (self.ui_refresh_timer or 0) + dt
+		if self.ui_refresh_timer >= 0.1 then
+			self.ui_refresh_timer = 0
+			menu_home.refresh(self)
+			if mod and mod.refresh then
+				mod.refresh(self)
+			end
+		end
+	end
 end
 
 function on_message(self, message_id, message, sender)
@@ -143,6 +156,12 @@ function on_message(self, message_id, message, sender)
 		self.open_store(message.reason)
 	elseif message_id == hash("overlay_closed") then
 		menu_home.refresh(self)
+	elseif message_id == hash("daily_double_done") then
+		-- Posted by menu_daily after a Playgama rewarded ad: run the gui work in this scene.
+		menu_daily.on_double_done(self)
+	elseif message_id == hash("store_free_done") then
+		-- Posted by menu_store after a rewarded ad granted its free coins.
+		menu_store.on_free_done(self)
 	elseif message_id == hash("refresh") then
 		menu_home.refresh(self)
 		menu_settings.refresh(self)

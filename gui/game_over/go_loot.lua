@@ -133,10 +133,12 @@ function M.show(self, data)
 	self.loot_data = progress
 	self.loot_items = merge(progress.loot)
 	self.loot_doubled = false
+	self.loot_ad_pending = false
 	self.crate_open = false
 	kit.set_text(lp.title, i18n.t("ui_reward"), 400, 18, "title")
 
 	local stars = data.stars_earned or 0
+	self.loot_stars = stars
 	gui.set_text(lp.coins, "+" .. kit.num(progress.coins or 0))
 	gui.set_enabled(lp.star_icon, stars > 0)
 	gui.set_enabled(lp.stars, stars > 0)
@@ -146,6 +148,9 @@ function M.show(self, data)
 		gui.set_enabled(s.node, false)
 	end
 	gui.set_enabled(lp.double.node, false)
+	-- The hint ("tap to open" / "reward doubled") sits where the button appears, so keep the
+	-- button hidden until the crate is open and hide it again once the ad has been watched.
+	gui.set_visible(lp.double.node, false)
 	lp.double.set_label(i18n.t("ui_double"))
 
 	local tier = progress.crate_tier
@@ -182,6 +187,35 @@ function M.show(self, data)
 	end
 end
 
+-- Lightweight text refresh used while the results screen is open: updates the coin/star totals
+-- and the loot amounts without restarting the crate/loot animations.
+function M.refresh(self)
+	local lp = self.loot
+	if not lp or not self.loot_data then return end
+	gui.set_text(lp.coins, "+" .. kit.num(self.loot_data.coins or 0))
+	local stars = self.loot_stars or 0
+	gui.set_enabled(lp.star_icon, stars > 0)
+	gui.set_enabled(lp.stars, stars > 0)
+	gui.set_text(lp.stars, "+" .. stars)
+	for i, s in ipairs(lp.slots) do
+		local item = self.loot_items and self.loot_items[i]
+		if item and item.amount then
+			gui.set_text(s.amount, "+" .. kit.num(item.amount))
+			kit.fit_text(s.amount, SLOT_W - 8, 15, "label")
+		end
+	end
+	-- Playgama can hand the reward over while the results screen is still on screen. Keep the
+	-- confirmation visible without waiting for the next show.
+	if self.loot_doubled then
+		gui.set_visible(lp.double.node, false)
+		gui.set_enabled(lp.double.node, false)
+		if gui.get_text(lp.hint) ~= i18n.t("ui_doubled") then
+			gui.set_text(lp.hint, i18n.t("ui_doubled"))
+			gui.set_color(lp.hint, kit.C.green)
+		end
+	end
+end
+
 function M.open(self)
 	local lp = self.loot
 	if self.crate_open then
@@ -213,6 +247,7 @@ function M.open(self)
 			show_items(self, self.loot_items, 0)
 			timer.delay(0.3 + #self.loot_items * 0.12, false, function()
 				gui.set_enabled(lp.double.node, not self.loot_doubled)
+				gui.set_visible(lp.double.node, not self.loot_doubled)
 				if not self.loot_doubled then
 					kit.pop_in(lp.double.node)
 				end
@@ -223,15 +258,17 @@ end
 
 -- Rewarded ad: the same loot once more (hats excluded)
 function M.double(self)
-	local lp = self.loot
-	if self.loot_doubled then
+	if self.loot_doubled or self.loot_ad_pending then
 		return
 	end
+	self.loot_ad_pending = true
 	game_state.poki_rewarded_break(function(success)
+		self.loot_ad_pending = false
 		if not success then
 			return
 		end
-		self.loot_doubled = true
+		-- The Playgama reward callback runs in the SDK script's context, where gui.* raises "Node
+		-- used in the wrong scene": update the data here and redraw from the results GUI script.
 		local extra = progression.double_loot(self.loot_data.loot or {})
 		progression.apply_loot(extra)
 		for _, item in ipairs(self.loot_items) do
@@ -239,12 +276,23 @@ function M.double(self)
 				item.amount = item.amount * 2
 			end
 		end
-		gui.set_enabled(lp.double.node, false)
-		show_items(self, self.loot_items, 0)
-		sound_manager.play("coins")
-		gui.set_text(lp.hint, i18n.t("ui_doubled"))
-		gui.set_color(lp.hint, kit.C.green)
+		self.loot_doubled = true
+		msg.post("/gui_game_over#gui", "loot_double_done")
 	end)
+end
+
+-- Runs in the results screen's GUI script context (game_over.gui_script on_message).
+function M.on_double_done(self)
+	local lp = self.loot
+	if not lp or not self.loot_doubled then
+		return
+	end
+	gui.set_enabled(lp.double.node, false)
+	gui.set_visible(lp.double.node, false)
+	show_items(self, self.loot_items, 0)
+	sound_manager.play("coins")
+	gui.set_text(lp.hint, i18n.t("ui_doubled"))
+	gui.set_color(lp.hint, kit.C.green)
 end
 
 return M

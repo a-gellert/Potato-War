@@ -28,6 +28,7 @@ wasm_streaming = 1
 show_fullscreen_button = 0
 show_made_with_defold = 0
 htmlfile = /bridge/engine_template.html
+splash_image = /main/assets/icon_splash.png
 
 [project]
 title = Great Potato War

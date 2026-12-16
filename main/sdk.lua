@@ -172,7 +172,7 @@ end
 -- the ad end only through the native bridge.
 local function clear_js_ad_requested()
 	if html5 and html5.run then
-		pcall(html5.run, "window._adRequested = false;")
+		pcall(html5.run, "window._adRequested = false; window._rewardedState = 'closed'; window._interstitialState = 'closed';")
 	end
 end
 
@@ -770,27 +770,23 @@ local function setup_playgama_listeners()
 					}
 				};
 
-				// Some portal templates (and the native pause listener) pause the whole engine loop
-				// when an ad takes over the page. Wrap the pause helper so no caller can freeze the
-				// loop while an ad is requested or visible: the reward timer and the GUI must keep
-				// running. Actual gameplay is stopped via gameplay_stop / sdk.ad_showing.
-				if (typeof window._pauseEngineLoop === 'function' && !window._pauseEngineLoop._adGuard) {
-					var _origPauseEngineLoop = window._pauseEngineLoop;
-					var _guardedPauseEngineLoop = function() {
-						var adActive = window._adRequested === true ||
-							window._rewardedState === 'loading' ||
-							window._rewardedState === 'opened' ||
-							window._rewardedState === 'rewarded' ||
-							window._interstitialState === 'loading' ||
-							window._interstitialState === 'opened';
-						if (adActive) {
-							console.log('%c[PLAYGAMA SDK] ⏸️ Pausing loop skipped during ad', 'color: #ff9800; font-weight: bold;');
-							return;
+				// Platform pause events (ads, focus loss, some portal templates) used to freeze the
+				// whole Defold loop. That stops Lua timers and GUI redraws, which is why rewards
+				// only appeared after closing the window. Keep the loop alive; gameplay itself is
+				// paused through sdk.platform_paused / sdk.ad_showing in main.script, and the
+				// browser already throttles a hidden tab.
+				window._pauseEngineLoop = function() {
+					window._isEngineLoopPaused = false;
+					console.log('%c[PLAYGAMA SDK] ⏸️ Engine pause skipped (UI/timers must keep running)', 'color: #ff9800; font-weight: bold;');
+				};
+
+				// Last-resort keep-alive in case anything else paused the loop before this wrapper.
+				if (!window._adKeepAlive) {
+					window._adKeepAlive = setInterval(function() {
+						if (window._isEngineLoopPaused && window._resumeEngineLoop) {
+							window._resumeEngineLoop();
 						}
-						return _origPauseEngineLoop.apply(this, arguments);
-					};
-					_guardedPauseEngineLoop._adGuard = true;
-					window._pauseEngineLoop = _guardedPauseEngineLoop;
+					}, 100);
 				}
 
 				if (!b) return;

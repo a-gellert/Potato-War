@@ -533,7 +533,7 @@ end
 function update(self, dt)
 	-- Poll the local wireless transport even while paused so a disconnect is noticed promptly
 	net_battle.update(self, dt)
-	if game_state.is_paused or sdk.ad_showing or sdk.ad_requested then
+	if game_state.is_paused or sdk.ad_showing or sdk.ad_requested or sdk.platform_paused then
 		return
 	end
 	-- Impact hit-stop: freeze gameplay for a few frames while the camera and
