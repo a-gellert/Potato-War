@@ -15,6 +15,7 @@ local menu_daily = require("gui.main_menu.menu_daily")
 local menu_store = require("gui.main_menu.menu_store")
 local daily_rewards = require("lua_modules.daily_rewards")
 local player_profile = require("lua_modules.player_profile")
+local ad_reward = require("lua_modules.ad_reward")
 local WINDOWS = {
 	settings = menu_settings,
 	shop = menu_shop,
@@ -125,17 +126,16 @@ function update(self, dt)
 	if mod and mod.update then
 		mod.update(self, dt)
 	end
-	-- Keep the open window and the top bar in sync with the profile. Some portals deliver
-	-- rewarded-ad results late and without a UI event, so a 10 Hz refresh shows the new
-	-- balance immediately instead of only when the window is closed.
-	if self.window then
-		self.ui_refresh_timer = (self.ui_refresh_timer or 0) + dt
-		if self.ui_refresh_timer >= 0.1 then
-			self.ui_refresh_timer = 0
-			menu_home.refresh(self)
-			if mod and mod.refresh then
-				mod.refresh(self)
-			end
+	-- Rewarded-ad and purchase results handed over by platform callbacks are drawn here, in this
+	-- GUI's own scene (lua_modules/ad_reward.lua, lua_modules/gui_queue.lua)
+	ad_reward.flush(self)
+	-- Any change to the profile (ad reward, purchase, restore, cloud copy), whichever script made
+	-- it, redraws the top bar and the open window on the frame it happens
+	if player_profile.revision ~= self.profile_rev then
+		self.profile_rev = player_profile.revision
+		menu_home.refresh(self)
+		if mod and mod.refresh then
+			mod.refresh(self)
 		end
 	end
 end
@@ -156,12 +156,6 @@ function on_message(self, message_id, message, sender)
 		self.open_store(message.reason)
 	elseif message_id == hash("overlay_closed") then
 		menu_home.refresh(self)
-	elseif message_id == hash("daily_double_done") then
-		-- Posted by menu_daily after a Playgama rewarded ad: run the gui work in this scene.
-		menu_daily.on_double_done(self)
-	elseif message_id == hash("store_free_done") then
-		-- Posted by menu_store after a rewarded ad granted its free coins.
-		menu_store.on_free_done(self)
 	elseif message_id == hash("refresh") then
 		menu_home.refresh(self)
 		menu_settings.refresh(self)

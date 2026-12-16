@@ -102,8 +102,17 @@ function M.refresh(self)
 	gui.set_text(h.commander, i18n.t("ui_commander"))
 	h.xp_bar.set(into / need)
 	gui.set_text(h.xp_text, into .. " / " .. need)
-	kit.set_text(h.coins.text, kit.num(player_profile.get_points()), 92, 19, "label")
-	kit.set_text(h.stars.text, kit.num(player_profile.get_stars()), 60, 19, "label")
+	local points, stars = player_profile.get_points(), player_profile.get_stars()
+	kit.set_text(h.coins.text, kit.num(points), 92, 19, "label")
+	kit.set_text(h.stars.text, kit.num(stars), 60, 19, "label")
+	-- The wallet pops when it grows (daily reward, ad reward, purchase, battle)
+	if h.shown_points and points > h.shown_points then
+		kit.pop_in(h.coins.node)
+	end
+	if h.shown_stars and stars > h.shown_stars then
+		kit.pop_in(h.stars.node)
+	end
+	h.shown_points, h.shown_stars = points, stars
 	kit.set_text(h.title, i18n.t("title") or "GREAT POTATO WAR", 640, 52, "title")
 	kit.set_text(h.subtitle, i18n.t("ui_subtitle"), 420, 16, "label")
 

@@ -253,6 +253,37 @@ function M.button(ui, parent, id, x, y, w, h, opts)
 	return btn
 end
 
+-- Short notice on a button itself, where the player is looking ("ad unavailable"): the label
+-- changes, the button shakes, and after `secs` the label goes back to `restore`. Call it from the
+-- GUI script that owns the button (gui_queue / ad_reward handlers already run there).
+function M.button_notice(btn, text, restore, secs)
+	local node = btn.node
+	btn.set_label(text)
+	if btn.notice_timer then
+		pcall(timer.cancel, btn.notice_timer)
+		btn.notice_timer = nil
+	end
+	if btn.shake_timer then
+		pcall(timer.cancel, btn.shake_timer)
+		btn.shake_timer = nil
+	end
+	btn.rest_x = btn.rest_x or gui.get_position(node).x
+	local rest_x = btn.rest_x
+	gui.cancel_animations(node, "position.x")
+	gui.set_position(node, vmath.vector3(rest_x, gui.get_position(node).y, 0))
+	gui.animate(node, "position.x", rest_x + 6, gui.EASING_INOUTSINE, 0.05, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
+	btn.shake_timer = timer.delay(0.32, false, function()
+		btn.shake_timer = nil
+		gui.cancel_animations(node, "position.x")
+		gui.set_position(node, vmath.vector3(rest_x, gui.get_position(node).y, 0))
+		btn.rest_x = nil
+	end)
+	btn.notice_timer = timer.delay(secs or 2.5, false, function()
+		btn.notice_timer = nil
+		btn.set_label(restore)
+	end)
+end
+
 -- Square round icon button (close, settings, arrows)
 function M.icon_button(ui, parent, id, x, y, size, icon, on_click, style)
 	return M.button(ui, parent, id, x, y, size, size, {

@@ -295,6 +295,7 @@ function M.apply_profile_data(loaded)
 		end
 	end
 	if loaded.save_seq ~= nil then M.data.save_seq = tonumber(loaded.save_seq) or M.data.save_seq end
+	if M.touch then M.touch() end
 end
 
 function M.is_ftue_seen(key)
@@ -347,7 +348,16 @@ function M.save_cloud_delayed()
 	end
 end
 
+-- Grows on every change of M.data (save, cloud copy applied). Screens compare it in update() and
+-- redraw the frame it moves, whichever script made the change (platform callbacks included).
+M.revision = 0
+
+function M.touch()
+	M.revision = M.revision + 1
+end
+
 function M.save()
+	M.touch()
 	M.data.save_seq = (tonumber(M.data.save_seq) or 0) + 1
 	local path = get_save_path()
 	if path and sys and sys.save then

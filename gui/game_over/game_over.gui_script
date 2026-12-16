@@ -12,6 +12,7 @@ local go_loot = require("gui.game_over.go_loot")
 local go_actions = require("gui.game_over.go_actions")
 local go_seamless = require("gui.game_over.go_seamless")
 local match_results = require("lua_modules.match_results")
+local ad_reward = require("lua_modules.ad_reward")
 
 local function build(self)
 	local root = kit.group(nil, 480, 270, 960, 540)
@@ -82,21 +83,13 @@ end
 
 function update(self, dt)
 	self.ui:update(dt)
-	-- Rewarded results can arrive after the ad overlay has gone; refresh the visible reward
-	-- values at 10 Hz so the doubled coins appear without closing the results screen.
-	if self.result then
-		self.refresh_timer = (self.refresh_timer or 0) + dt
-		if self.refresh_timer >= 0.1 then
-			self.refresh_timer = 0
-			go_loot.refresh(self)
-		end
-	end
+	-- Results of the x2 rewarded ad are drawn here, in this GUI's own scene (lua_modules/ad_reward.lua)
+	ad_reward.flush(self)
 end
 
 function on_message(self, message_id, message, sender)
-	if message_id == hash("loot_double_done") then
-		-- Posted by go_loot when a Playgama rewarded ad confirmed the x2: gui work runs here.
-		go_loot.on_double_done(self)
+	if message_id == hash("revive_failed") then
+		go_loot.revive_failed(self)
 	elseif message_id == hash("show_result") then
 		local data = match_results.last or {}
 		msg.post(".", "enable")

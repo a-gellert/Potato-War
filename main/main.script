@@ -801,8 +801,9 @@ function on_message(self, message_id, message, sender)
 				revive_player(self)
 			else
 				-- The results screen hid itself before the ad: without a reward (ad not ready,
-				-- skipped, failed) bring it back instead of leaving a frozen battlefield
+				-- skipped, failed) bring it back, saying why, instead of leaving a frozen battlefield
 				msg.post("/gui_game_over", "enable")
+				msg.post("/gui_game_over#gui", "revive_failed")
 			end
 		end, "revive")
 	end

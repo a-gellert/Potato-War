@@ -8,6 +8,14 @@
 //
 // Steps: wait:<s> | shot:<name> | click:<x>,<y> | drag:<x1>,<y1>,<x2>,<y2> | key:<Key> (Escape, Space, ArrowLeft, F10...)
 //        hold:<Key>,<s> | hide | show (simulated tab visibility change) | js:<expression> (prints the result)
+//        adsim:<mode>[,<ms>] replays a real portal's rewarded-ad lifecycle through the Playgama bridge
+//          (its events, pause_state_changed included), instead of the local mock's instant "failed":
+//          ok   opened, then after <ms> rewarded + closed in one go (most portals)
+//          late opened, rewarded after <ms>, closed 1.5 s later (the reward arrives under the ad)
+//          skip opened, closed after <ms> without a reward (closed too early)
+//          fail failed after 0.2 s; also reports a non-mock platform id, so the SDK's
+//               "mock: auto-complete" shortcut cannot hide the failure
+//          off  back to the bridge's own behaviour
 // Exit code is 1 when Lua/JS errors were seen, so it can gate a build.
 const fs = require('fs');
 const path = require('path');
@@ -79,7 +87,10 @@ srv.listen(PORT, '127.0.0.1', async () => {
     '--headless=new', '--disable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
     '--autoplay-policy=no-user-gesture-required', `--remote-debugging-port=${DBG_PORT}`,
     `--window-size=${VW},${VH}`, `--user-data-dir=${userData}`,
-    '--no-first-run', '--no-default-browser-check', `http://127.0.0.1:${PORT}/`,
+    '--no-first-run', '--no-default-browser-check',
+    // the bridge's local platform reports navigator.language, which is what the game picks up
+    ...(opt.lang ? [`--lang=${opt.lang}`, `--accept-lang=${opt.lang}`] : []),
+    `http://127.0.0.1:${PORT}/`,
   ], { stdio: 'ignore' });
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -143,6 +154,41 @@ srv.listen(PORT, '127.0.0.1', async () => {
     const code = KEYS[name] || name.toUpperCase().charCodeAt(0);
     await cdp('Input.dispatchKeyEvent', { type, key: name === 'Space' ? ' ' : name, code: name, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code });
   };
+  // Installed into the page by the adsim step (runs in the browser)
+  const installAdSim = function (mode, ms) {
+    var b = window.bridge || window.playgamaBridge;
+    var pb = b && b.advertisement && b.advertisement._platformBridge;
+    if (!pb) return 'no platform bridge';
+    if (!pb._adsimOrig) pb._adsimOrig = { show: pb.showRewarded };
+    var setId = function (id) {
+      try { Object.defineProperty(b.platform, 'id', { configurable: true, get: function () { return id; } }); } catch (e) {}
+    };
+    if (mode === 'off') {
+      pb.showRewarded = pb._adsimOrig.show;
+      try { delete pb.isRewardedSupported; delete b.platform.id; } catch (e) {}
+      return 'adsim off';
+    }
+    try { Object.defineProperty(pb, 'isRewardedSupported', { configurable: true, get: function () { return true; } }); } catch (e) {}
+    if (mode === 'fail') setId('adsim');
+    window._adsimLog = [];
+    var log = function (m) { window._adsimLog.push(m); console.log('[adsim] ' + m); };
+    pb.showRewarded = function (placement) {
+      var s = this;
+      log('show ' + placement + ' (' + mode + ')');
+      if (mode === 'fail') { setTimeout(function () { log('failed'); s._setRewardedState('failed'); }, 200); return; }
+      setTimeout(function () {
+        log('opened'); s._setRewardedState('opened');
+        setTimeout(function () {
+          if (mode === 'skip') { log('closed (no reward)'); s._setRewardedState('closed'); return; }
+          log('rewarded'); s._setRewardedState('rewarded');
+          if (mode === 'late') setTimeout(function () { log('closed'); s._setRewardedState('closed'); }, 1500);
+          else { log('closed'); s._setRewardedState('closed'); }
+        }, ms);
+      }, 300);
+    };
+    return 'adsim ' + mode;
+  };
+
   const setHidden = hidden => evalJs(`(function(){
     Object.defineProperty(document, 'hidden', { configurable: true, get: function(){ return ${hidden}; } });
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: function(){ return '${hidden ? 'hidden' : 'visible'}'; } });
@@ -185,6 +231,10 @@ srv.listen(PORT, '127.0.0.1', async () => {
       } else if (cmd === 'hide') console.log('visibility:', await setHidden(true));
       else if (cmd === 'show') console.log('visibility:', await setHidden(false));
       else if (cmd === 'js') console.log(`js ${arg} =>`, JSON.stringify(await evalJs(arg)));
+      else if (cmd === 'adsim') {
+        const [mode, ms] = arg.split(',');
+        console.log(await evalJs(`(${installAdSim.toString()})(${JSON.stringify(mode || 'ok')}, ${Number(ms) || 1500})`));
+      }
       else console.error('unknown step', step);
     }
   }

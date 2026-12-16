@@ -9,10 +9,13 @@ local i18n = require("lua_modules.i18n")
 local sdk = require("main.sdk")
 local player_profile = require("lua_modules.player_profile")
 local daily_rewards = require("lua_modules.daily_rewards")
-local game_state = require("lua_modules.game_state")
 local sound_manager = require("lua_modules.sound_manager")
+local ad_reward = require("lua_modules.ad_reward")
+local gui_queue = require("lua_modules.gui_queue")
 
 local M = {}
+
+local AD_KEY = "store_free"
 
 local SLOTS = 8
 local CARD_W, CARD_H = 150, 150
@@ -39,8 +42,7 @@ end
 -- What the window offers right now: the free card first, then priced products (starter pack on top)
 local function offers()
 	local list = {}
-	-- (debug builds always show it: the local bridge mock reports no rewarded ads but plays them)
-	if sdk.is_rewarded_supported() or sys.get_engine_info().is_debug then
+	if ad_reward.available() then
 		list[1] = { free = true }
 	end
 	if sdk.is_payments_supported() then
@@ -59,74 +61,78 @@ local function offers()
 	return list
 end
 
--- The portal may deliver the reward while the ad overlay is still closing; a small delayed
--- redraw guarantees the shop and the wallet pick up the new balance on the next frame.
-local function refresh_soon(self)
-	local win = self.store
-	if not win then return end
-	if win.refresh_timer then
-		pcall(timer.cancel, win.refresh_timer)
-		win.refresh_timer = nil
-	end
-	local ok, handle = pcall(timer.delay, 0.1, false, function()
-		win.refresh_timer = nil
-		if self.store then
-			M.refresh(self)
-			if self.on_changed then self.on_changed() end
+local function free_slot(self)
+	for _, s in ipairs(self.store.slots) do
+		if s.offer and s.offer.free then
+			return s
 		end
-	end)
-	if ok then
-		win.refresh_timer = handle
 	end
+	return nil
 end
 
+-- Rewarded ad for free coins. See lua_modules/ad_reward.lua for why the reward and its drawing
+-- are separate steps.
 local function on_free(self)
 	if daily_rewards.ad_coins_left() <= 0 then
 		status(self, i18n.t("ui_daily_next"))
 		return
 	end
-	if self.store.free_pending then
+	if ad_reward.is_waiting(AD_KEY) then
 		return
 	end
-	self.store.free_pending = true
-	game_state.poki_rewarded_break(function(success)
-		self.store.free_pending = false
-		if success and daily_rewards.grant_ad_coins() then
-			-- The Playgama reward callback runs in the SDK script's context; gui.* there raises
-			-- "Node used in the wrong scene". The menu GUI applies the result from its own scene.
-			msg.post("/gui_menu#gui", "store_free_done")
-		end
-	end)
+	local slot = free_slot(self)
+	if slot then
+		slot.btn.set_enabled(false) -- dimmed while the platform loads and shows the ad
+	end
+	local granted = false
+	ad_reward.show(self, AD_KEY, {
+		grant = function()
+			granted = daily_rewards.grant_ad_coins()
+		end,
+		present = function()
+			if slot then
+				slot.btn.set_enabled(true)
+			end
+			if granted then
+				sound_manager.play("coins")
+				status(self, "+" .. daily_rewards.AD_COINS, kit.C.gold)
+				kit.pop_in(self.store.note)
+				kit.pop_in(self.store.coins.node)
+			end
+			M.refresh(self)
+			if self.on_changed then
+				self.on_changed()
+			end
+		end,
+		failed = function()
+			if slot then
+				slot.btn.set_enabled(true)
+			end
+			status(self, i18n.t("ui_ad_unavailable"), kit.C.red)
+		end,
+	})
 end
 
--- Runs in the main menu's GUI script context (main_menu.gui_script on_message).
-function M.on_free_done(self)
-	if not self.store then
-		return
-	end
-	sound_manager.play("coins")
-	status(self, "+" .. daily_rewards.AD_COINS, kit.C.gold)
-	if self.on_changed then
-		self.on_changed()
-	end
-	M.refresh(self)
-end
-
+-- The purchase result can come from the Google Play billing listener, which runs in main.script:
+-- the drawing goes through gui_queue to this GUI's own update().
 local function on_buy(self, offer)
 	if self.store.busy then return end
 	self.store.busy = true
 	status(self, "...")
 	sdk.purchase(offer.product.id, function()
-		self.store.busy = false
-		sound_manager.play("coins")
-		sound_manager.play("unlock")
-		status(self, i18n.t("ui_store_done"), kit.C.green)
-		if self.on_changed then self.on_changed() end
-		M.refresh(self)
-		refresh_soon(self)
+		gui_queue.post(self, function()
+			self.store.busy = false
+			sound_manager.play("coins")
+			sound_manager.play("unlock")
+			status(self, i18n.t("ui_store_done"), kit.C.green)
+			if self.on_changed then self.on_changed() end
+			M.refresh(self)
+		end)
 	end, function(reason)
-		self.store.busy = false
-		status(self, (reason == "cancelled") and "" or i18n.t("ui_store_failed"), kit.C.red)
+		gui_queue.post(self, function()
+			self.store.busy = false
+			status(self, (reason == "cancelled") and "" or i18n.t("ui_store_failed"), kit.C.red)
+		end)
 	end)
 end
 
@@ -143,6 +149,9 @@ function M.build(self, on_close)
 		local s = { node = kit.card(p, COL_X[col], ROW_Y[row], CARD_W, CARD_H, "common") }
 		s.icon = kit.icon(s.node, "ic_coin", 0, 30, 56)
 		s.name = kit.text(s.node, "", 0, -14, 14, { font = "label", max_w = CARD_W - 12 })
+		-- video badge in the corner of the free-coins card (the card reads "+75" + "watch an ad")
+		s.ad = kit.icon(s.node, "ic_ad", 52, 54, 34)
+		gui.set_enabled(s.ad, false)
 		s.btn = kit.button(self.ui, s.node, "store_buy_" .. i, 0, -50, CARD_W - 20, 40, { style = "green", label = "", px = 16, on_click = function()
 			if s.offer and s.offer.free then
 				on_free(self)
@@ -155,12 +164,8 @@ function M.build(self, on_close)
 	end
 	win.note = kit.text(p, "", 0, -186, 16, { font = "label", color = kit.C.muted, max_w = 620 })
 	gui.set_enabled(win.root, false)
-
-	-- A purchase restored or granted at any time (boot restore, store callback) refreshes the menu
-	sdk.on_purchase = function()
-		if self.on_changed then self.on_changed() end
-		if gui.is_enabled(win.root) then M.refresh(self) end
-	end
+	-- Purchases restored or granted at any time (boot restore, billing listener) change the profile;
+	-- the menu redraws on player_profile.revision, so no hook into the SDK is needed here.
 end
 
 function M.refresh(self)
@@ -176,9 +181,16 @@ function M.refresh(self)
 			local left = daily_rewards.ad_coins_left()
 			kit.set_image(s.node, "card_common")
 			kit.set_icon(s.icon, "ic_coin", 56, 56, "ui")
-			kit.set_text(s.name, string.format(i18n.t("ui_free_coins_fmt"), daily_rewards.AD_COINS), CARD_W - 12, 14, "label")
+			gui.set_enabled(s.ad, true)
+			kit.set_text(s.name, "+" .. daily_rewards.AD_COINS, CARD_W - 12, 24, "label")
+			gui.set_color(s.name, kit.C.gold)
 			s.btn.set_label(string.format("%d/%d", left, daily_rewards.AD_COINS_PER_DAY))
+			s.btn.set_enabled(left > 0 and not ad_reward.is_waiting(AD_KEY))
+			s.btn.enabled = true -- a tap with no views left explains when they come back
 		elseif o then
+			gui.set_enabled(s.ad, false)
+			gui.set_color(s.name, kit.C.white)
+			s.btn.set_enabled(true)
 			local look = LOOKS[o.product.id] or LOOKS.coins_pack_1000
 			kit.set_image(s.node, look.frame)
 			kit.set_icon(s.icon, look.icon, 64, 56, "ui")
@@ -200,15 +212,16 @@ function M.show(self, visible)
 	gui.set_enabled(self.store.root, visible)
 	if visible then
 		self.store.busy = false
-		self.store.free_pending = false
 		status(self, "")
 		M.refresh(self)
 		kit.pop_in(self.store.panel)
-		-- Prices come from the platform catalog; redraw once they arrive
+		-- Prices come from the platform catalog; redraw once they arrive (in this GUI's scene)
 		sdk.refresh_catalog(function()
-			if gui.is_enabled(self.store.root) then
-				M.refresh(self)
-			end
+			gui_queue.post(self, function()
+				if gui.is_enabled(self.store.root) then
+					M.refresh(self)
+				end
+			end)
 		end)
 	end
 end

@@ -141,6 +141,8 @@ return {
 	ui_crate_gold = { ru = "Золотой ящик", en = "Golden crate", pt = "Caixa de ouro", fr = "Caisse dorée", es = "Caja dorada", tr = "Altın sandık" },
 	ui_double = { ru = "x2 НАГРАДА", en = "x2 REWARD", pt = "x2 RECOMPENSA", fr = "x2 RÉCOMPENSE", es = "x2 RECOMPENSA", tr = "x2 ÖDÜL" },
 	ui_doubled = { ru = "Награда удвоена!", en = "Reward doubled!", pt = "Recompensa dobrada!", fr = "Récompense doublée !", es = "¡Recompensa duplicada!", tr = "Ödül ikiye katlandı!" },
+	ui_ad_none = { ru = "Реклама недоступна", en = "No ad right now", pt = "Sem anúncio agora", fr = "Pas de pub", es = "Sin anuncio ahora", tr = "Reklam yok" },
+	ui_ad_unavailable = { ru = "Реклама недоступна, попробуйте позже", en = "Ad unavailable, try again later", pt = "Anúncio indisponível, tente mais tarde", fr = "Pub indisponible, réessayez plus tard", es = "Anuncio no disponible, inténtalo luego", tr = "Reklam yok, sonra tekrar dene" },
 	ui_continue = { ru = "ДАЛЕЕ", en = "CONTINUE", pt = "CONTINUAR", fr = "CONTINUER", es = "CONTINUAR", tr = "DEVAM" },
 	ui_retry = { ru = "ПОВТОРИТЬ", en = "RETRY", pt = "REPETIR", fr = "REJOUER", es = "REINTENTAR", tr = "TEKRAR" },
 	ui_menu = { ru = "МЕНЮ", en = "MENU", pt = "MENU", fr = "MENU", es = "MENÚ", tr = "MENÜ" },

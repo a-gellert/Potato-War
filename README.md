@@ -122,6 +122,15 @@ The bootstrap chain is `game.project` → `/main/main.collection` → `/main/mai
 - UI/FX sprites are regenerated with `python tools/gen_juice_assets.py` (Pillow required). The
   script writes the glow/ring/status/parallax PNGs into `main/assets/` and `main/assets/fx/`.
 
+## Checks
+
+- `luajit tools/test_ad_reward.lua`: unit test of the rewarded-ad flow (`lua_modules/ad_reward.lua`,
+  `lua_modules/gui_queue.lua`) for every answer order the portals produce.
+- `node tools/web_smoke.js <bundle_dir> <out_dir> --steps=...`: headless browser run of an HTML5
+  bundle that counts Lua/JS errors and saves screenshots. `adsim:<ok|late|skip|fail>` replays a real
+  Playgama rewarded-ad lifecycle; `--lang=pt` runs the game in another language. Build the bundle
+  with `sh tools/build.sh playgama debug`.
+
 ## Architecture
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the module map, match/turn state machines,
@@ -132,7 +141,7 @@ terrain and combat pipelines, progression/economy data flow and extension recipe
 - There is no online multiplayer; the lobby's "human" opponent is local hot-seat play.
 - The optional `main/adjust.lua` and `main/facebook.lua` wrappers are not present; the SDK layer
   silently falls back to no-op stubs for them.
-- Most content is data-driven but the project has no automated test suite. `scratch/` contains
-  ad-hoc Lua/JS simulations and asset generators.
+- Most content is data-driven; automated checks cover the rewarded-ad flow only (see Checks).
+  `scratch/` contains ad-hoc Lua/JS simulations and asset generators.
 - The project does not currently ship a license file. Check the repository owner before reusing
   assets or code.

@@ -8,13 +8,16 @@ local i18n = require("lua_modules.i18n")
 local weapons = require("lua_modules.weapons")
 local player_profile = require("lua_modules.player_profile")
 local daily_rewards = require("lua_modules.daily_rewards")
-local game_state = require("lua_modules.game_state")
 local sound_manager = require("lua_modules.sound_manager")
+local ad_reward = require("lua_modules.ad_reward")
 
 local M = {}
 
 local CARD_W, CARD_H, CARD_STEP = 80, 112, 88
-local SLOTS = 4
+-- A gold crate gives coins, up to four blueprint stacks and maybe a hat: six cards at most
+local SLOTS = 6
+local SLOT_STEP = 76
+local AD_KEY = "daily_double"
 
 -- Card image of a cycle day: { image, texture, amount text }
 local function day_look(def)
@@ -59,10 +62,14 @@ function M.build(self, on_close)
 
 	win.slots = {}
 	for i = 1, SLOTS do
-		local s = { node = kit.card(p, (i - (SLOTS + 1) / 2) * 76, -48, 66, 74, "common") }
+		local s = { node = kit.card(p, (i - (SLOTS + 1) / 2) * SLOT_STEP, -48, 66, 74, "common") }
 		s.icon = kit.icon(s.node, "ic_coin", 0, 8, 40)
 		s.bp = kit.icon(s.node, "ic_blueprint", 20, 22, 20)
 		s.amount = kit.text(s.node, "", 0, -26, 13, { font = "label" })
+		-- "x2" stamp once the rewarded ad doubled the card
+		s.x2 = kit.text(s.node, "x2", -19, 26, 16, { font = "title", color = kit.C.gold })
+		gui.set_rotation(s.x2, vmath.quat_rotation_z(math.rad(14)))
+		gui.set_enabled(s.x2, false)
 		gui.set_enabled(s.node, false)
 		win.slots[i] = s
 	end
@@ -77,13 +84,14 @@ function M.build(self, on_close)
 	gui.set_enabled(win.root, false)
 end
 
-local function show_loot(self, items)
+local function show_loot(self, items, doubled)
 	local win = self.daily
 	for i, s in ipairs(win.slots) do
 		local item = items[i]
 		gui.set_enabled(s.node, item ~= nil)
+		gui.set_enabled(s.x2, false)
 		if item then
-			gui.set_position(s.node, vmath.vector3((i - (math.min(#items, SLOTS) + 1) / 2) * 76, -48, 0))
+			gui.set_position(s.node, vmath.vector3((i - (math.min(#items, SLOTS) + 1) / 2) * SLOT_STEP, -48, 0))
 			local frame, image, texture = item_look(item)
 			kit.set_image(s.node, frame)
 			kit.set_icon(s.icon, image, 44, 40, texture)
@@ -91,6 +99,10 @@ local function show_loot(self, items)
 			gui.set_text(s.amount, item.amount and ("+" .. kit.num(item.amount)) or i18n.t("ui_new_hat"))
 			kit.fit_text(s.amount, 60, 13, "label")
 			kit.pop_in(s.node, i * 0.1)
+			if doubled and item.amount then
+				gui.set_enabled(s.x2, true)
+				kit.pop_in(s.x2, i * 0.1 + 0.2)
+			end
 		end
 	end
 end
@@ -112,13 +124,17 @@ function M.refresh(self)
 		gui.set_color(d.icon, taken and vmath.vector4(1, 1, 1, 0.45) or vmath.vector4(1, 1, 1, 1))
 	end
 	win.claim.set_label(i18n.t("ui_claim"))
-	win.double.set_label(i18n.t("ui_double"))
+	if not win.double.notice_timer then
+		win.double.set_label(i18n.t("ui_double"))
+	end
+	local offer_double = not can and self.daily_loot ~= nil and not self.daily_doubled and ad_reward.available()
 	gui.set_enabled(win.claim.node, can)
-	gui.set_enabled(win.double.node, not can and self.daily_loot ~= nil and not self.daily_doubled)
+	gui.set_enabled(win.double.node, offer_double)
+	win.double.set_enabled(not ad_reward.is_waiting(AD_KEY)) -- dimmed while the ad runs
 	gui.set_enabled(win.ok.node, not can)
-	-- Safety net for a reward confirmed while this window was open: the ad callback cannot touch
-	-- gui nodes itself (it runs in the SDK's script context on Playgama), so the doubled amounts
-	-- are kept in daily_shown and applied here, in the menu's own GUI scene.
+	-- OK stands next to the x2 offer; on its own it is centred
+	gui.set_position(win.ok.node, vmath.vector3(offer_double and 120 or 0, -136, 0))
+	-- Doubled amounts (kept in daily_shown by the reward step) are redrawn on every refresh too
 	local shown = self.daily_shown
 	if shown and not can then
 		for i, s in ipairs(win.slots) do
@@ -132,8 +148,6 @@ function M.refresh(self)
 			end
 		end
 	end
-	-- The rewarded ad can be confirmed while this window is open (Playgama grants at the
-	-- "rewarded" state, before the ad closes), so the doubled notice is part of the refresh.
 	local hint, hint_color
 	if can then
 		hint, hint_color = i18n.t("ui_daily_hint"), kit.C.muted
@@ -158,7 +172,6 @@ function M.claim(self)
 	self.daily_loot = loot
 	self.daily_shown = nil
 	self.daily_doubled = false
-	self.daily_ad_pending = false
 	sound_manager.play("coins")
 	gui.set_text(self.daily.hint, "")
 	show_loot(self, loot)
@@ -168,50 +181,74 @@ function M.claim(self)
 	end
 end
 
--- Rewarded ad: the same reward once more (hats excluded, see daily_rewards.double)
-function M.double(self)
-	if not self.daily_loot or self.daily_doubled or self.daily_ad_pending then
-		return
-	end
-	self.daily_ad_pending = true
-	game_state.poki_rewarded_break(function(success)
-		self.daily_ad_pending = false
-		if not success then
-			return
-		end
-		-- On Playgama the reward is confirmed from a timer owned by the SDK script, where gui.*
-		-- raises "Node used in the wrong scene". Apply the data here and let the menu GUI script
-		-- draw the result through a message (messages run in the receiver's own scene).
-		local extra = daily_rewards.double(self.daily_loot)
-		local shown = {}
-		for _, item in ipairs(self.daily_loot) do
-			local copy = { type = item.type, weapon_id = item.weapon_id, hat_id = item.hat_id, amount = item.amount }
-			for _, e in ipairs(extra) do
-				if e.type == item.type and e.weapon_id == item.weapon_id and e.amount and copy.amount then
-					copy.amount = copy.amount + e.amount
-					break
-				end
+-- Claimed loot with the ad's second copy added to each card
+local function merged(loot, extra)
+	local shown = {}
+	local used = {}
+	for _, item in ipairs(loot) do
+		local copy = { type = item.type, weapon_id = item.weapon_id, hat_id = item.hat_id, amount = item.amount }
+		for k, e in ipairs(extra) do
+			if not used[k] and e.type == item.type and e.weapon_id == item.weapon_id and e.amount and copy.amount then
+				copy.amount = copy.amount + e.amount
+				used[k] = true
+				break
 			end
-			table.insert(shown, copy)
 		end
-		self.daily_doubled = true
-		self.daily_shown = shown
-		msg.post("/gui_menu#gui", "daily_double_done")
-	end)
+		table.insert(shown, copy)
+	end
+	return shown
 end
 
--- Runs in the main menu's GUI script context (main_menu.gui_script on_message).
-function M.on_double_done(self)
-	local win = self.daily
-	if not win or not self.daily_shown then
+-- Rewarded ad: the same reward once more (hats excluded, see daily_rewards.double). See
+-- lua_modules/ad_reward.lua for why the reward and its drawing are separate steps.
+function M.double(self)
+	local loot = self.daily_loot
+	if not loot or self.daily_doubled or ad_reward.is_waiting(AD_KEY) then
 		return
 	end
-	show_loot(self, self.daily_shown)
-	sound_manager.play("coins")
-	M.refresh(self)
-	if self.on_changed then
-		self.on_changed()
+	local function current()
+		return self.daily_loot == loot
 	end
+	self.daily.double.set_enabled(false) -- dimmed while the platform loads and shows the ad
+	ad_reward.show(self, AD_KEY, {
+		grant = function()
+			local shown = merged(loot, daily_rewards.double(loot))
+			if current() then
+				self.daily_doubled = true
+				self.daily_shown = shown
+			end
+		end,
+		present = function()
+			if not (current() and self.daily_shown) then
+				return
+			end
+			show_loot(self, self.daily_shown, true)
+			sound_manager.play("coins")
+			M.refresh(self)
+			kit.pop_in(self.daily.hint, 0.3)
+			if self.on_changed then
+				self.on_changed()
+			end
+		end,
+		failed = function()
+			if current() and not self.daily_doubled then
+				local b = self.daily.double
+				b.set_enabled(true)
+				kit.button_notice(b, i18n.t("ui_ad_none"), i18n.t("ui_double"))
+				-- the full sentence on the free line above the buttons
+				local hint = self.daily.hint
+				local text = i18n.t("ui_ad_unavailable")
+				kit.set_text(hint, text, 600, 16, "label")
+				gui.set_color(hint, kit.C.red)
+				kit.pop_in(hint)
+				timer.delay(3, false, function()
+					if gui.get_text(hint) == text then
+						gui.set_text(hint, "")
+					end
+				end)
+			end
+		end,
+	})
 end
 
 function M.show(self, visible)

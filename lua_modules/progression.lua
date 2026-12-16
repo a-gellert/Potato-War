@@ -288,7 +288,10 @@ function M.roll_crate(tier)
 end
 
 -- Adds the loot to the profile. Blueprints of maxed weapons and hats already owned become coins.
-function M.apply_loot(loot)
+-- opts.extra_copy: the rewarded-ad second copy of a crate already counted (no crate stat, coins
+-- tracked as an ad reward)
+function M.apply_loot(loot, opts)
+	opts = opts or {}
 	local d = data()
 	local coins = 0
 	for _, item in ipairs(loot) do
@@ -309,8 +312,10 @@ function M.apply_loot(loot)
 			end
 		end
 	end
-	d.stats.crates = (d.stats.crates or 0) + 1
-	player_profile.add_points(coins, "crate") -- saves
+	if not opts.extra_copy then
+		d.stats.crates = (d.stats.crates or 0) + 1
+	end
+	player_profile.add_points(coins, opts.extra_copy and "rewarded_ad" or "crate") -- saves
 end
 
 -- Loot of a second identical crate for the rewarded ad: hats are not repeated

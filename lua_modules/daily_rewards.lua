@@ -101,7 +101,7 @@ function M.apply(loot, reason)
 		end
 	end
 	if #crate_items > 0 then
-		progression.apply_loot(crate_items)
+		progression.apply_loot(crate_items, { extra_copy = (reason == "rewarded_ad") })
 	end
 	player_profile.save()
 end

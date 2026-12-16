@@ -213,6 +213,40 @@ Responsibilities:
   behind the `[potato_war] iap` flag; see `docs/ECONOMY.md`;
 - language and player identity helpers.
 
+#### Platform callbacks and the GUI
+
+Platform callbacks run in the script that registered the listener, not in the GUI that asked. On
+Playgama the Bridge listeners are registered by `main.script` (through `sdk.init`), and so is the
+Google Play billing listener; `gui.*` called there fails ("Node used in the wrong scene"). Bridge also
+reports `rewarded` while the ad is still on the page and sends `pause_state_changed(true)` for the
+ad's lifetime. Rules:
+
+- A platform callback changes data only. Drawing is posted with `lua_modules/gui_queue.lua`
+  (`gui_queue.post(self, fn)`) and runs from the owning GUI script's `update()` (`gui_queue.flush`).
+- Rewarded ads offered by a GUI go through `lua_modules/ad_reward.lua`:
+  `ad_reward.show(self, key, { grant, present, failed })`. `grant` applies the reward the moment the
+  platform confirms it (in any script); `present`/`failed` are drawn by the GUI that asked, once the
+  ad has left the screen (at most `PRESENT_GRACE` s later). One request per key; a silent platform is
+  given up after `MAX_WAIT` s and the button comes back. `ad_reward.available()` hides offers the
+  platform cannot show. Used by `go_loot` (x2 loot), `menu_daily` (x2 daily) and `menu_store` (free
+  coins); the revive stays in `main.script` and reports a failure with a `revive_failed` message.
+- `player_profile.revision` grows on every save and cloud apply. `main_menu.gui_script` redraws the
+  top bar and the open window on the frame it changes, whoever changed the profile; no refresh
+  timers.
+- The engine loop is never paused for platform pauses (`window._pauseEngineLoop` is a no-op in
+  `sdk.lua`): gameplay stops through `sdk.platform_paused`/`sdk.ad_showing` in `main.script`, audio
+  is muted, and the browser stops a hidden tab by itself.
+
+Checks: `luajit tools/test_ad_reward.lua` replays every answer order (reward under the ad, skip,
+failure, silent platform, double answer). `tools/web_smoke.js` has an `adsim:<ok|late|skip|fail>`
+step that replays a real portal's rewarded lifecycle through the Playgama bridge in a headless
+browser, for example:
+
+```sh
+node tools/web_smoke.js "bundle/playgama/Great Potato War" out/smoke --cfg=potato_war.skip_onboarding=1 \
+  --steps="wait:9;click:480,414;wait:1.5;adsim:late,1200;click:380,414;wait:4;shot:daily_x2"
+```
+
 Optional analytics/attribution wrappers (`main/gameanalytics.lua`, `main/adjust.lua`,
 `main/facebook.lua`) are loaded through `pcall` and silently replaced by no-op tables when absent.
 `main/gameanalytics.lua` adapts the official GA-SDK-DEFOLD extension (configured in the
@@ -328,8 +362,9 @@ name/desc, atlas icon, `costs`, effect table) and append the id to `ORDER` in
 - `adjust`/`facebook` wrapper files are absent by design in this snapshot; add
   them if attribution is required on mobile. GameAnalytics is wired through `main/gameanalytics.lua`
   and the GA-SDK-DEFOLD dependency.
-- No automated tests. `scratch/` contains one-off balance/physics simulations and asset generators;
-  do not ship it.
+- Automated checks are limited to `tools/test_ad_reward.lua` (LuaJIT) and the headless
+  `tools/web_smoke.js` runs. `scratch/` contains one-off balance/physics simulations and asset
+  generators; do not ship it.
 - The render script uses a single custom pass with `tile`, `particle`, `model`, `gui` and
   `debug_text` predicates. Any new renderable must use one of these materials.
 - The battle world is wider and taller than the screen (1920×960 vs. 960×540); camera clamping and
