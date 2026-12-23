@@ -163,6 +163,11 @@ function init(self)
 end
 
 function on_input(self, action_id, action)
+	if ui_manager.is_input_blocked() then
+		self.ui:cancel_input()
+		self.panel_touch_captured = false
+		return true
+	end
 	if hud_pause.is_open(self) then
 		-- "Exit" confirmed: the menu waits for the exit ad, keep the pause dialog frozen until then
 		if self.exit_pending then

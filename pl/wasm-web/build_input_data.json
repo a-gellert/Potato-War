@@ -1,15 +1,15 @@
 {
   "project_git" : {
-    "sha1" : "2ef7b94379c62e2a94bf9a50221b793c658feefa",
+    "sha1" : "694bdc745647fbc2aac4dc95e8f2bd06f51aaafb",
     "origin" : "https://github.com/a-gellert/Potato-War.git",
     "branch" : "main"
   },
   "bob_arguments" : {
-    "sha1" : "ee283d4dad9fa451dd6399d83602e1dc25133681",
-    "version" : "1.14.1",
-    "timestamp" : "2026-11-10 10:43:16"
+    "sha1" : "6e41e89fcfe6b560631b4387edbe3740c398f73c",
+    "version" : "1.14.2",
+    "timestamp" : "2026-12-11 10:31:38"
   },
-  "defold_sdk" : "ee283d4dad9fa451dd6399d83602e1dc25133681",
+  "defold_sdk" : "6e41e89fcfe6b560631b4387edbe3740c398f73c",
   "dependencies" : [ {
     "url" : "https://github.com/Playgama/bridge-defold/archive/refs/tags/v2.3.0.zip",
     "commit-sha1" : "79c3efdcd2d054c183a6baf61dfb709716bc01c2",

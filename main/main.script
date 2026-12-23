@@ -584,6 +584,11 @@ local function debug_cheat(action_id)
 end
 
 function on_input(self, action_id, action)
+	-- While the platform pauses the game (portal overlay, ad, hidden tab) the input must not
+	-- reach aiming/firing either: update() is frozen, queued actions would fire on resume.
+	if sdk.is_platform_paused() then
+		return true
+	end
 	-- Skip flyover on any press
 	if action.pressed and battle_camera.skip_flyover(self) then
 		game_state.skip_intro()

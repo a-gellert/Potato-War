@@ -4,6 +4,13 @@
 local M = {}
 
 local sound_manager = require("lua_modules.sound_manager")
+local sdk = require("main.sdk")
+
+-- True while the portal/platform paused the game (or an ad is on screen). The overlay is not
+-- part of this game and the GUI loop keeps running, so its buttons must stop reacting to input.
+function M.is_input_blocked()
+	return sdk.is_platform_paused() == true
+end
 
 local function is_node_effectively_enabled(node)
 	if not node then return false end
@@ -146,6 +153,26 @@ function M.create(script_instance)
 		return entry
 	end
 
+	-- Drops a press/touch that was in progress when the platform paused, so releasing the
+	-- pointer after the resume cannot fire the button or stay stuck on a hold control.
+	function ui:cancel_input()
+		if self.active_btn then
+			animate_button_press(self.active_btn.node, false)
+			self.active_btn = nil
+		end
+		self.pointer_down = false
+		self.captured_touch = false
+		self.multi_touches = {}
+		self.last_multitouch_frame = -1
+		for _, hb in ipairs(self.hold_buttons) do
+			if hb.is_held then
+				hb.is_held = false
+				animate_button_press(hb.node, false)
+				if hb.on_release then hb.on_release() end
+			end
+		end
+	end
+
 	local function evaluate_hold_buttons(self)
 		local has_multitouch = (self.frame_counter - self.last_multitouch_frame) <= 2
 		for _, hb in ipairs(self.hold_buttons) do
@@ -179,6 +206,13 @@ function M.create(script_instance)
 	end
 
 	function ui:on_input(action_id, action)
+		-- Platform pause (portal overlay, ad, hidden tab): swallow all touches and drop any press
+		-- that started before it, so no button fires until the platform resumes the game.
+		if M.is_input_blocked() then
+			self:cancel_input()
+			return true
+		end
+
 		-- 1. Handle multi-touch (mobile fingers)
 		if action_id == hash("touch_multi") and action.touch then
 			self.last_multitouch_frame = self.frame_counter
@@ -300,6 +334,10 @@ function M.create(script_instance)
 
 	function ui:update(dt)
 		self.frame_counter = self.frame_counter + 1
+		if M.is_input_blocked() then
+			self:cancel_input()
+			return
+		end
 		for _, hb in ipairs(self.hold_buttons) do
 			if hb.is_held and hb.on_hold then
 				hb.on_hold(dt)

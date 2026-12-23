@@ -8,6 +8,7 @@ local terrain_grid = require("lua_modules.terrain_grid")
 local game_state = require("lua_modules.game_state")
 local camera_controller = require("lua_modules.camera_controller")
 local match_spawner = require("lua_modules.match_spawner")
+local sdk = require("main.sdk")
 
 local MAX_DOTS = 14
 
@@ -287,6 +288,17 @@ local function on_target_input(self, potato, weapon, action)
 end
 
 function on_input(self, action_id, action)
+	-- Platform pause (portal overlay, ad, hidden tab): drop aiming/drags in progress and swallow
+	-- the touch so releasing it after resume cannot fire the weapon.
+	if sdk.is_platform_paused() then
+		if self.dragging then
+			self.dragging = false
+			game_state.is_aiming = false
+			hide_guide(self)
+		end
+		return true
+	end
+
 	-- Only allow input when active turn and not bot
 	if game_state.state ~= constants.STATE_TURN_ACTIVE then
 		if self.dragging then

@@ -99,6 +99,10 @@ function init(self)
 end
 
 function on_input(self, action_id, action)
+	if ui_manager.is_input_blocked() then
+		self.ui:cancel_input()
+		return true
+	end
 	-- Esc / Android Back (bound to "escape") returns to the main menu like the home button.
 	-- Arsenal and squad opened on top take input focus first and close themselves.
 	if action_id == hash("escape") and action.pressed then
