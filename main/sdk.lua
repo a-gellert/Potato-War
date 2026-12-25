@@ -1,17 +1,9 @@
 -- main/sdk.lua
 -- Unified SDK Wrapper: Playgama Bridge SDK (HTML5/Web & Desktop Mock), Poki SDK, & Mobile/AppLovin MAX
 
-local mobile_ads_ok, mobile_ads = pcall(require, "main.applovin_ads")
-if not mobile_ads_ok or type(mobile_ads) ~= "table" then
-	mobile_ads = {
-		init = function() end,
-		is_supported = function() return false end,
-		show_interstitial = function() return false end,
-		show_rewarded = function() return false end,
-		show_banner = function() end,
-		hide_banner = function() end,
-	}
-end
+-- A plain require on purpose: bob does not see pcall(require, ...), leaves the module out of the
+-- bundle, and Android builds then run without any ads. Off mobile the module is a no-op by itself.
+local mobile_ads = require("main.applovin_ads")
 
 local gameanalytics_ok, gameanalytics = pcall(require, "main.gameanalytics")
 if not gameanalytics_ok or type(gameanalytics) ~= "table" then
@@ -1824,7 +1816,18 @@ function M.commercial_break(callback, placement, force)
 			end
 			if callback then callback() end
 		end
-		if not mobile_ads.show_interstitial(on_max_done, placement_str) then
+		-- The MAX listener belongs to main.script. The caller's callback (leave the results screen)
+		-- has to run in the script that asked, or its "." points at main and disables it: a timer
+		-- started here belongs to the caller
+		local closed = false
+		if mobile_ads.show_interstitial(function() closed = true end, placement_str) then
+			safe_timer_delay(0.05, true, function(_, handle)
+				if closed then
+					safe_timer_cancel(handle)
+					on_max_done()
+				end
+			end)
+		else
 			log("⚠️ MAX interstitial not ready — skipping")
 			on_max_done()
 		end

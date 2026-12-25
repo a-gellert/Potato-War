@@ -61,4 +61,9 @@ for name in pairs(deps) do
 	visit(name)
 end
 print(circles .. " circular requires")
-os.exit(circles == 0 and 0 or 1)
+-- Seen only through pcall it is left out of the bundle, and Android silently has no ads
+local ads_bundled = deps["main.applovin_ads"] ~= nil
+if not ads_bundled then
+	print("main.applovin_ads is not bundled: main/sdk.lua must use a plain require")
+end
+os.exit(circles == 0 and ads_bundled and 0 or 1)

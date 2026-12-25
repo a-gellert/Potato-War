@@ -186,7 +186,7 @@ check(gains.master == 1 and gains.sfx == 0 and gains.music == 0, "resume keeps t
 -- ---------- main/sdk.lua ----------
 package.loaded["main.sdk"] = nil
 package.loaded["lua_modules.sound_manager"] = sm
-for _, name in ipairs({ "main.applovin_ads", "main.gameanalytics", "main.firebase_analytics" }) do
+for _, name in ipairs({ "main.gameanalytics", "main.firebase_analytics" }) do
 	package.loaded[name] = false -- not on the web: sdk.lua falls back to its no-ops
 end
 local sdk = require("main.sdk")
