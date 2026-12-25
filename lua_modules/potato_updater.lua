@@ -105,6 +105,11 @@ function M.update(dt)
 		if p.is_alive or p.is_dying then
 			local was_grounded = p.is_grounded
 			local result, impact = nil, 0
+			if p.is_depot then
+				-- A stationary target: blasts never push it around, it only falls
+				p.vel.x = 0
+				p.vel.y = math.min(0, p.vel.y)
+			end
 			if not p.net_skip_physics then
 				result, impact = physics_sim.step_potato(p, dt, terrain_grid, game_state.wind_vector)
 			end

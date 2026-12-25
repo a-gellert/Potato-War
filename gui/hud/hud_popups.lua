@@ -3,6 +3,7 @@
 
 local i18n = require("lua_modules.i18n")
 local camera_controller = require("lua_modules.camera_controller")
+local objectives = require("lua_modules.objectives")
 
 local M = {}
 
@@ -48,6 +49,7 @@ function M.show_damage(message)
 	local base_scale = is_heal and 0.85 or (is_crit and 1.15 or (label and 0.80 or 0.75))
 	gui.set_scale(txt_node, vmath.vector3(base_scale * 1.5, base_scale * 1.5, 1.0))
 	gui.set_color(txt_node, damage_color(label, is_heal, is_crit, message.status))
+	gui.move_below(txt_node, gui.get_node("inventory_overlay")) -- never over a modal window
 
 	-- Punchy scale-down pop and drifting upward with horizontal scatter
 	local scatter_x = (math.random() - 0.5) * 24
@@ -86,6 +88,7 @@ function M.show_comic(message)
 	gui.set_color(node, COMIC_COLORS[math.random(#COMIC_COLORS)])
 	gui.set_outline(node, vmath.vector4(0.10, 0.04, 0.02, 1))
 	gui.set_shadow(node, vmath.vector4(0, 0, 0, 0.6))
+	gui.move_below(node, gui.get_node("inventory_overlay"))
 	gui.set_rotation(node, vmath.vector3(0, 0, (math.random() - 0.5) * 26))
 	local s = math.min(1.0, math.max(0.45, 0.35 + r / 90))
 	gui.set_scale(node, vmath.vector3(s * 0.2, s * 0.2, 1))
@@ -202,7 +205,8 @@ function M.show_ftue(status_key)
 		local sound_manager = require("lua_modules.sound_manager")
 		pcall(sound_manager.play, "crate")
 
-		gui.animate(panel, gui.PROP_POSITION, vmath.vector3(480, FTUE_Y, 0), gui.EASING_OUTBACK, 0.38)
+		local ftue_y = objectives.boss() and (FTUE_Y - 50) or FTUE_Y -- below the boss bar
+		gui.animate(panel, gui.PROP_POSITION, vmath.vector3(480, ftue_y, 0), gui.EASING_OUTBACK, 0.38)
 		gui.animate(panel, gui.PROP_SCALE, vmath.vector3(1.0, 1.0, 1.0), gui.EASING_OUTBACK, 0.38, 0, function()
 			gui.animate(panel, gui.PROP_POSITION, vmath.vector3(480, FTUE_HIDDEN_Y, 0), gui.EASING_INQUAD, 0.3, 3.8, function()
 				gui.set_enabled(panel, false)

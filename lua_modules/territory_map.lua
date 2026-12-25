@@ -4,6 +4,7 @@
 local player_profile = require("lua_modules.player_profile")
 local constants = require("lua_modules.constants")
 local i18n = require("lua_modules.i18n")
+local campaign_tiers = require("lua_modules.campaign_tiers")
 
 local M = {}
 
@@ -696,7 +697,7 @@ function M.get_income(team)
 			total = total + (s.income or 0)
 		end
 	end
-	return total
+	return campaign_tiers.income(total) -- Campaign+ pays more
 end
 
 -- Campaign statistics overview

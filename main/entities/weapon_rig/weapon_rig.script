@@ -6,6 +6,8 @@
 -- Everything is laid out in a "facing right" frame and mirrored by hand (Defold forbids negative
 -- scale): x positions are multiplied by the facing, the weapon sprite is hflipped.
 
+local pause = require("lua_modules.pause")
+
 local S = 0.6875 -- weapon art scale (image px -> world units)
 local NEW_ART = 0.3125 -- the large new-style weapon art (same ratio to the potato body as its 128 px canvas)
 
@@ -200,6 +202,8 @@ function init(self)
 end
 
 function update(self, dt)
+	dt = pause.step(dt)
+	if not dt then return end -- paused: the pause menu, an ad, the portal or a hidden tab
 	self.t = self.t + dt
 	if not self.visible then return end
 

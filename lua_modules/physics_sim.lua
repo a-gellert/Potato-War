@@ -447,6 +447,14 @@ function M.estimate_blast(px, py, mass, blast_x, blast_y, blast_radius, blast_fo
 	return dmg, dir_x / n_len * eff_force, dir_y / n_len * eff_force
 end
 
+-- Damage after the potato's skill guard (lua_modules/skills.lua sets damage_mult)
+function M.guard_damage(p, dmg)
+	if dmg > 0 and p.damage_mult then
+		return math.max(1, math.floor(dmg * p.damage_mult + 0.5))
+	end
+	return dmg
+end
+
 -- Apply explosive blast to a potato (mass dampens knockback)
 function M.apply_blast(p, blast_x, blast_y, blast_radius, blast_force, max_damage)
 	if not p.is_alive and not p.is_dying then
@@ -458,15 +466,18 @@ function M.apply_blast(p, blast_x, blast_y, blast_radius, blast_force, max_damag
 		return 0
 	end
 
-	p.vel.x = p.vel.x + kx
-	p.vel.y = p.vel.y + ky
-	p.is_grounded = false
+	if not p.knockback_immune then
+		p.vel.x = p.vel.x + kx
+		p.vel.y = p.vel.y + ky
+		p.is_grounded = false
+	end
 
 	-- A dying potato is still thrown around, but its HP is gone: no damage (or kill) to credit again
 	if not p.is_alive then
 		return 0
 	end
 
+	dmg = M.guard_damage(p, dmg)
 	p.hp = math.max(0, p.hp - dmg)
 	if p.hp <= 0 then
 		p.is_alive = false
@@ -649,7 +660,7 @@ function M.update_projectile(proj, dt, terrain, potatoes, wind_vector)
 
 	for _, p in ipairs(potatoes) do
 		if can_hit_potato(proj.owner_id, proj.bounces, proj.age, p) then
-			local hit_radius = constants.POTATO_RADIUS + HIT_PAD
+			local hit_radius = constants.POTATO_RADIUS + HIT_PAD + (p.hit_pad or 0) -- boss, depot
 			if p.is_target or (p.team == constants.TEAM_RED and game_state and game_state.mode == constants.MODE_TUTORIAL) then
 				hit_radius = constants.POTATO_RADIUS + 18 -- Fail-safe: generous hitbox for tutorial target
 			end
@@ -722,8 +733,7 @@ end
 function M.calculate_trajectory(start_x, start_y, vel_x, vel_y, weapon, terrain, max_points, wind_vector)
 	max_points = max_points or 18
 	local points = {}
-	local curr_x = start_x
-	local curr_y = start_y
+	local curr_x, curr_y = M.spawn_point(start_x, start_y, vel_x, vel_y, terrain)
 	local vx = vel_x
 	local vy = vel_y
 	local dt = 0.045
@@ -752,14 +762,27 @@ function M.calculate_trajectory(start_x, start_y, vel_x, vel_y, weapon, terrain,
 	return points
 end
 
+-- Where a shell really appears: clear of the shooter's body, along its velocity (unless that spot is
+-- inside the ground). Firing, the bot solver and the aim preview all start here, so they cannot drift
+function M.spawn_point(x, y, vx, vy, terrain)
+	local speed = math.sqrt(vx * vx + vy * vy)
+	if speed > 1 then
+		local offset = constants.POTATO_RADIUS + 3.0
+		local sx, sy = x + vx / speed * offset, y + vy / speed * offset
+		if not terrain.is_solid(sx, sy) then
+			return sx, sy
+		end
+	end
+	return x, y
+end
+
 -- Full simulated shot for the bot AI and the homing lock-on. Follows update_projectile's rules:
 -- same arc, hit radius, owner grace time, bounces, resting and drilling.
 -- Returns impact_x, impact_y, hit_type ("potato" | "terrain" | "water" | "fuse" | "timeout"),
 -- hit_potato, path (only when want_path) and the flight time in seconds.
 function M.simulate_shot(start_x, start_y, vel_x, vel_y, weapon, terrain, potatoes, owner_id, wind_vector, want_path)
 	potatoes = potatoes or {}
-	local curr_x = start_x
-	local curr_y = start_y
+	local curr_x, curr_y = M.spawn_point(start_x, start_y, vel_x, vel_y, terrain)
 	local vx = vel_x
 	local vy = vel_y
 	local dt = M.SIM_DT

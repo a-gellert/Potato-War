@@ -3,6 +3,7 @@
 
 local constants = require("lua_modules.constants")
 local sound_manager = require("lua_modules.sound_manager")
+local pause = require("lua_modules.pause")
 
 go.property("speed", 100)
 
@@ -23,6 +24,8 @@ function init(self)
 end
 
 function update(self, dt)
+	dt = pause.step(dt)
+	if not dt then return end -- paused: the pause menu, an ad, the portal or a hidden tab
 	self.time = self.time + dt
 	self.pos.x = self.pos.x + self.speed * dt
 	self.pos.y = self.base_y + math.sin(self.time * 2.2) * 8.0

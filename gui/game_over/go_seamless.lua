@@ -5,6 +5,7 @@
 local kit = require("lua_modules.ui_kit")
 local i18n = require("lua_modules.i18n")
 local sound_manager = require("lua_modules.sound_manager")
+local pause = require("lua_modules.pause")
 
 local M = {}
 
@@ -46,9 +47,14 @@ function M.show(self, data)
 	gui.animate(sp.hat, "position.y", 42, gui.EASING_INOUTSINE, 0.7, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
 	sound_manager.play("win")
 	sound_manager.play("unlock")
-	timer.delay(AUTO_CONTINUE, false, function()
-		M.finish(self)
-	end)
+	local function auto_continue()
+		if pause.is_platform() then
+			timer.delay(1, false, auto_continue) -- never start a battle under an ad or in a hidden tab
+		else
+			M.finish(self)
+		end
+	end
+	timer.delay(AUTO_CONTINUE, false, auto_continue)
 end
 
 function M.finish(self)

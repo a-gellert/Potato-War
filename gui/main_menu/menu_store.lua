@@ -104,11 +104,11 @@ local function on_free(self)
 				self.on_changed()
 			end
 		end,
-		failed = function()
+		failed = function(skipped)
 			if slot then
 				slot.btn.set_enabled(true)
 			end
-			status(self, i18n.t("ui_ad_unavailable"), kit.C.red)
+			status(self, ad_reward.fail_text(skipped, "ui_ad_unavailable"), kit.C.red)
 		end,
 	})
 end
@@ -184,7 +184,7 @@ function M.refresh(self)
 			gui.set_enabled(s.ad, true)
 			kit.set_text(s.name, "+" .. daily_rewards.AD_COINS, CARD_W - 12, 24, "label")
 			gui.set_color(s.name, kit.C.gold)
-			s.btn.set_label(string.format("%d/%d", left, daily_rewards.AD_COINS_PER_DAY))
+			s.btn.set_label(i18n.t("flow_ad_left", left))
 			s.btn.set_enabled(left > 0 and not ad_reward.is_waiting(AD_KEY))
 			s.btn.enabled = true -- a tap with no views left explains when they come back
 		elseif o then

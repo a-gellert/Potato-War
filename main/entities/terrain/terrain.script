@@ -10,6 +10,7 @@ local terrain_painter = require("lua_modules.terrain_painter")
 local camera_controller = require("lua_modules.camera_controller")
 local debris_fx = require("lua_modules.debris_fx")
 local sound_manager = require("lua_modules.sound_manager")
+local pause = require("lua_modules.pause")
 
 local TEXTURE_PATH = "/dynamic_terrain.texturec"
 local ATLAS_PATH = "/dynamic_terrain.texturesetc"
@@ -591,6 +592,7 @@ function init(self)
 end
 
 function update(self, dt)
+	dt = pause.step(dt) or 0 -- paused: clouds, birds and motes hang still
 	if not (camera_controller and camera_controller.pos) then return end
 	local cam = camera_controller.pos
 	local cx, cy = constants.WORLD_WIDTH * 0.5, constants.WORLD_HEIGHT * 0.5

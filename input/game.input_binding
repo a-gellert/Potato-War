@@ -83,6 +83,14 @@ key_trigger {
   action: "inventory"
 }
 key_trigger {
+  input: KEY_E
+  action: "skill"
+}
+key_trigger {
+  input: KEY_ESC
+  action: "escape"
+}
+key_trigger {
   input: KEY_BACK
   action: "escape"
 }

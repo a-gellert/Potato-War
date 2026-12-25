@@ -30,6 +30,7 @@ local last_played = {}
 local volume = { sfx = 1.0, music = 0.6 }
 local ad_muted = false
 local focus_muted = false
+local platform_muted = false -- an ad / portal pause / hidden tab (pause_all .. resume_all)
 local current_music = nil
 local initialized = false
 local game_loaded = false
@@ -43,7 +44,7 @@ local MUSIC_GAINS = {
 }
 
 local function apply_gains()
-	local muted = ad_muted or focus_muted
+	local muted = ad_muted or focus_muted or platform_muted
 	pcall(sound.set_group_gain, GROUP_MASTER, muted and 0 or 1)
 	pcall(sound.set_group_gain, GROUP_SFX, volume.sfx)
 	pcall(sound.set_group_gain, GROUP_MUSIC, volume.music)
@@ -153,13 +154,21 @@ end
 -- Pause/resume come in pairs from several SDK channels (ad state, platform pause, visibility).
 -- Only a real pause restarts the track: resuming twice used to start a second, overlapping copy.
 function M.pause_all()
-	if current_music and not music_paused then
-		pcall(sound.stop, AUDIO_GO .. current_music)
+	-- the focus listener and the volume buttons call apply_gains too: stay silent until resume
+	platform_muted = true
+	apply_gains()
+	if not music_paused then
+		if current_music then
+			pcall(sound.stop, AUDIO_GO .. current_music)
+		end
+		-- also with no track yet: one that music() picks during the pause waits for resume_all
 		music_paused = true
 	end
 end
 
 function M.resume_all()
+	platform_muted = false
+	apply_gains()
 	if not music_paused then
 		return
 	end

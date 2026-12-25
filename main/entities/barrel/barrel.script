@@ -8,6 +8,8 @@ local game_state = require("lua_modules.game_state")
 local physics_sim = require("lua_modules.physics_sim")
 local player_profile = require("lua_modules.player_profile")
 local i18n = require("lua_modules.i18n")
+local pause = require("lua_modules.pause")
+local overtime = require("lua_modules.overtime")
 
 go.property("radius", 55)
 go.property("max_damage", 45)
@@ -20,6 +22,8 @@ function init(self)
 end
 
 function update(self, dt)
+	dt = pause.step(dt)
+	if not dt then return end -- paused: the pause menu, an ad, the portal or a hidden tab
 	if not self.is_alive then return end
 
 	local gy = terrain_grid.get_smooth_ground_y(self.pos.x, 4.0, self.pos.y + 12)
@@ -78,7 +82,8 @@ local function explode(self)
 	-- 4. Apply damage and blast to potatoes
 	for _, p in ipairs(game_state.potatoes) do
 		if p.is_alive or p.is_dying then
-			local dmg = physics_sim.apply_blast(p, bx, by, self.radius, self.blast_force, self.max_damage)
+			local dmg = physics_sim.apply_blast(p, bx, by, self.radius, self.blast_force,
+				math.floor(self.max_damage * overtime.damage_mult() + 0.5))
 			if dmg > 0 and p.url then
 				msg.post(p.url, "apply_damage", { damage = dmg })
 				msg.post("/gui_hud#gui", "show_damage", { x = p.pos.x, y = p.pos.y, amount = dmg })

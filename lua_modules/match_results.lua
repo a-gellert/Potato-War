@@ -9,6 +9,9 @@ local achievements = require("lua_modules.achievements")
 local strategic_campaign = require("lua_modules.strategic_campaign")
 local i18n = require("lua_modules.i18n")
 local progression = require("lua_modules.progression")
+local objectives = require("lua_modules.objectives")
+local quick_play = require("lua_modules.quick_play")
+local daily_challenge = require("lua_modules.daily_challenge")
 
 local M = {}
 
@@ -90,6 +93,11 @@ function M.build(seamless_stage, winner_team, points_earned, hp_healed, current_
 		if campaign_outcome then
 			campaign_outcome.stars_earned = stars_earned
 			campaign_outcome.flawless_survival = flawless_survival
+			-- Out of turns: the survivors need to hear why they lost
+			local note = objectives.defeat_note()
+			if note then
+				campaign_outcome["message_" .. i18n.current_lang] = note
+			end
 		end
 	end
 
@@ -106,15 +114,25 @@ function M.build(seamless_stage, winner_team, points_earned, hp_healed, current_
 			end
 		end
 	end
+	-- One-tap battles move the hidden difficulty rating; the daily challenge pays once a day
+	local config = (not is_tutorial) and game_state.match_config or nil
+	if winner_team == constants.TEAM_BLUE or winner_team == constants.TEAM_RED then
+		quick_play.record(config, winner_team == constants.TEAM_BLUE)
+	end
+	local daily_bonus = daily_challenge.record(config, winner_team == constants.TEAM_BLUE)
+
 	local progress = progression.finish_battle({
 		player_team = constants.TEAM_BLUE,
 		potatoes = game_state.potatoes or {},
 		won = (winner_team == constants.TEAM_BLUE),
 		flawless = (blue_total > 0 and blue_alive == blue_total),
 		uses_squad = battle.uses_squad,
+		squad_training = battle.squad_training,
 		sector_level = battle.sector_level,
 		is_tutorial = is_tutorial or battle.is_tutorial,
 		pvp = battle.pvp,
+		revived = battle.revived,
+		daily_bonus = daily_bonus,
 	})
 
 	local data = {
@@ -132,6 +150,23 @@ function M.build(seamless_stage, winner_team, points_earned, hp_healed, current_
 		flawless_survival = flawless_survival,
 		is_tutorial = is_tutorial,
 	}
+	-- A duel between two people: its results name the winner and pay nothing
+	if battle.pvp then
+		data.duel = (game_state.net or (game_state.match_config and game_state.match_config.is_net)) and "net" or "hotseat"
+	end
+
+	-- Line under the result title
+	if config and config.quick_play then
+		data.note = quick_play.difficulty_text()
+	elseif config and config.daily then
+		if daily_bonus then
+			data.note = i18n.t("daily_result_bonus", daily_challenge.streak(config.daily))
+		elseif daily_challenge.won_today(config.daily) then
+			data.note = i18n.t("daily_result_claimed")
+		else
+			data.note = i18n.t("daily_result_retry")
+		end
+	end
 
 	if is_tutorial or player_profile.get_onboarding_stage() == 0 then
 		apply_seamless_reward(data, 1)

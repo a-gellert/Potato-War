@@ -8,10 +8,14 @@ local physics_sim = require("lua_modules.physics_sim")
 local terrain_grid = require("lua_modules.terrain_grid")
 local inventory_manager = require("lua_modules.inventory_manager")
 local progression = require("lua_modules.progression")
+local daily_challenge = require("lua_modules.daily_challenge")
 local game_state = require("lua_modules.game_state")
 local camera_controller = require("lua_modules.camera_controller")
 local sound_manager = require("lua_modules.sound_manager")
+local skills = require("lua_modules.skills")
 local analytics = require("main.gameanalytics")
+local objectives = require("lua_modules.objectives")
+local overtime = require("lua_modules.overtime")
 
 local M = {}
 
@@ -21,20 +25,8 @@ local PLANE_ALTITUDE = 0.92 -- plane altitude as a share of the world height
 local BOT_LIMITED = { airstrike = true, homing = true, dynamite = true, cluster = true, holy_grenade = true }
 
 local function spawn_projectile(self, x, y, vx, vy, weapon_id, owner_id, target_id, dont_track)
-	-- Offset spawn point forward along shot velocity so projectile emerges cleanly outside shooter's body
-	local speed = math.sqrt(vx * vx + vy * vy)
-	local sx, sy = x, y
-	if speed > 1 then
-		local dir_x = vx / speed
-		local dir_y = vy / speed
-		local offset = constants.POTATO_RADIUS + 3.0 -- 18 px forward
-		local cand_x = x + dir_x * offset
-		local cand_y = y + dir_y * offset
-		if not terrain_grid.is_solid(cand_x, cand_y) then
-			sx = cand_x
-			sy = cand_y
-		end
-	end
+	-- The bot solver and the aim preview start their arcs at the same point
+	local sx, sy = physics_sim.spawn_point(x, y, vx, vy, terrain_grid)
 
 	local url = factory.create("#projectile_factory", vmath.vector3(sx, sy, 0.2), nil, {
 		vel_x = vx,
@@ -98,7 +90,8 @@ local function fire_melee(weapon)
 	local hit_x = potato.pos.x + facing * 20
 	local hit_y = potato.pos.y + 4
 	local level = progression.battle_weapon_level(weapon.id, potato.team, game_state.battle)
-	local max_damage = math.floor(weapon.max_damage * progression.level_bonus(level).damage + 0.5)
+	local max_damage = math.floor(weapon.max_damage * progression.level_bonus(level).damage
+		* objectives.damage_mult(potato) * overtime.damage_mult() + 0.5)
 
 	-- Visual slash effect
 	msg.post(".", "spawn_explosion", { x = hit_x, y = hit_y, radius = 12 })
@@ -113,15 +106,17 @@ local function fire_melee(weapon)
 			if dist < (weapon.melee_range or 42) then
 				local dmg = physics_sim.apply_blast(p, hit_x, hit_y, weapon.blast_radius, weapon.blast_force, max_damage)
 				if dmg == 0 then
-					dmg = max_damage
+					dmg = physics_sim.guard_damage(p, max_damage)
 					p.hp = math.max(0, p.hp - dmg)
 					if p.hp <= 0 then
 						p.is_alive = false
 						p.is_dying = true
 					end
-					p.vel.x = p.vel.x + facing * (weapon.blast_force or 400) * 0.7
-					p.vel.y = p.vel.y + (weapon.blast_force or 400) * 0.5
-					p.is_grounded = false
+					if not p.knockback_immune then
+						p.vel.x = p.vel.x + facing * (weapon.blast_force or 400) * 0.7
+						p.vel.y = p.vel.y + (weapon.blast_force or 400) * 0.5
+						p.is_grounded = false
+					end
 				end
 				if dmg > 0 and potato.stats and p.team ~= potato.team then
 					potato.stats.damage = potato.stats.damage + dmg
@@ -167,9 +162,10 @@ end
 
 -- Handles the "fire_weapon" message
 function M.fire(self, message)
-	local weapon = weapons.get(message.weapon_id or "grenade")
+	local weapon = daily_challenge.tune_weapon(weapons.get(message.weapon_id or "grenade"))
 	sound_manager.play(weapon.sfx or "throw", { vary = 0.06 })
 	local shooter = message.owner_id and find_potato(message.owner_id)
+	weapon = skills.shot_weapon(weapon, shooter) -- this turn's skill buffs
 
 	-- Player weapon usage (bots are not tracked: they would drown the player funnel).
 	-- Remote Bluetooth shots are simulated for visuals only and must not be counted again.
@@ -325,6 +321,14 @@ function M.spawn_beetles(self, message)
 		local svy = 150 + (math.random() * 50)
 		spawn_projectile(self, message.x, message.y + 6, svx, svy, "beetle_minion", message.owner_id)
 	end
+end
+
+-- Shells placed by class skills (planted charge, salvo bomb): tracked so the turn waits for them
+function M.spawn_skill_shell(self, message)
+	if message.weapon_id == "salvo_bomb" then
+		sound_manager.play("whistle", { vary = 0.1 })
+	end
+	spawn_projectile(self, message.x, message.y, message.vx or 0, message.vy or 0, message.weapon_id, message.owner_id)
 end
 
 -- Cluster bomb burst: bomblets fan out upwards

@@ -6,7 +6,11 @@
 //        [--cfg=potato_war.cheats=1,potato_war.skip_onboarding=1]
 //        [--steps="wait:6;shot:menu;click:480,300;key:Escape;drag:300,300,200,350;hide;wait:1;show;js:window._isEngineLoopPaused"]
 //
-// Steps: wait:<s> | shot:<name> | click:<x>,<y> | drag:<x1>,<y1>,<x2>,<y2> | key:<Key> (Escape, Space, ArrowLeft, F10...)
+// Steps: down:<x>,<y> | move:<x>,<y> | up:<x>,<y> (a press held across other steps)
+//        pause | resume (the portal's own pause_state_changed, through the bridge)
+//        state[:<label>] (match numbers, debug builds with --cfg=potato_war.probe=1) | messages
+//        (every platform message the bridge passed to the portal adapter, in order)
+//        wait:<s> | shot:<name> | click:<x>,<y> | drag:<x1>,<y1>,<x2>,<y2> | key:<Key> (Escape, Space, ArrowLeft, F10...)
 //        hold:<Key>,<s> | hide | show (simulated tab visibility change) | js:<expression> (prints the result)
 //        adsim:<mode>[,<ms>] replays a real portal's rewarded-ad lifecycle through the Playgama bridge
 //          (its events, pause_state_changed included), instead of the local mock's instant "failed":
@@ -16,6 +20,8 @@
 //          fail failed after 0.2 s; also reports a non-mock platform id, so the SDK's
 //               "mock: auto-complete" shortcut cannot hide the failure
 //          off  back to the bridge's own behaviour
+//          The same modes drive interstitials (closed after <ms>; fail = failed). The game's 120 s
+//          cooldown can be lifted in debug builds with --cfg=potato_war.ad_cooldown=0
 // Exit code is 1 when Lua/JS errors were seen, so it can gate a build.
 const fs = require('fs');
 const path = require('path');
@@ -55,6 +61,16 @@ function patchedIndex() {
     if (!re.test(html)) console.error('WARN: engine-setup script tag not found, parameters not injected');
     html = html.replace(re, `$1\nCUSTOM_PARAMETERS["engine_arguments"] = ${JSON.stringify(args)};`);
   }
+  // Records every platform message from the first one on (the `messages` step), at the platform
+  // adapter's door: what really reaches the portal. The adapter appears while the bridge starts
+  html = html.replace('</head>', `<script>(function(){ window._bridgeLog = [];
+    var t = setInterval(function(){
+      var p = window.bridge && window.bridge.platform && window.bridge.platform._platformBridge;
+      if (!p || !p.sendMessage) return;
+      clearInterval(t);
+      var send = p.sendMessage;
+      p.sendMessage = function(m) { window._bridgeLog.push(m); return send.apply(this, arguments); };
+    }, 5); })();</script></head>`);
   return html;
 }
 
@@ -159,16 +175,21 @@ srv.listen(PORT, '127.0.0.1', async () => {
     var b = window.bridge || window.playgamaBridge;
     var pb = b && b.advertisement && b.advertisement._platformBridge;
     if (!pb) return 'no platform bridge';
-    if (!pb._adsimOrig) pb._adsimOrig = { show: pb.showRewarded };
+    if (!pb._adsimOrig) pb._adsimOrig = { show: pb.showRewarded, inter: pb.showInterstitial };
     var setId = function (id) {
       try { Object.defineProperty(b.platform, 'id', { configurable: true, get: function () { return id; } }); } catch (e) {}
     };
     if (mode === 'off') {
       pb.showRewarded = pb._adsimOrig.show;
-      try { delete pb.isRewardedSupported; delete b.platform.id; } catch (e) {}
+      pb.showInterstitial = pb._adsimOrig.inter;
+      try { delete pb.isRewardedSupported; delete pb.isInterstitialSupported; delete pb.initialInterstitialDelay; delete pb.isMinimumDelayBetweenInterstitialEnabled; delete b.platform.id; } catch (e) {}
       return 'adsim off';
     }
     try { Object.defineProperty(pb, 'isRewardedSupported', { configurable: true, get: function () { return true; } }); } catch (e) {}
+    try { Object.defineProperty(pb, 'isInterstitialSupported', { configurable: true, get: function () { return true; } }); } catch (e) {}
+    // the bridge refuses an interstitial for a while after game_ready and after the last one
+    try { Object.defineProperty(pb, 'initialInterstitialDelay', { configurable: true, get: function () { return 0; } }); } catch (e) {}
+    try { Object.defineProperty(pb, 'isMinimumDelayBetweenInterstitialEnabled', { configurable: true, get: function () { return false; } }); } catch (e) {}
     if (mode === 'fail') setId('adsim');
     window._adsimLog = [];
     var log = function (m) { window._adsimLog.push(m); console.log('[adsim] ' + m); };
@@ -184,6 +205,15 @@ srv.listen(PORT, '127.0.0.1', async () => {
           if (mode === 'late') setTimeout(function () { log('closed'); s._setRewardedState('closed'); }, 1500);
           else { log('closed'); s._setRewardedState('closed'); }
         }, ms);
+      }, 300);
+    };
+    pb.showInterstitial = function (placement) {
+      var s = this;
+      log('show interstitial ' + placement + ' (' + mode + ')');
+      if (mode === 'fail') { setTimeout(function () { log('failed'); s._setInterstitialState('failed'); }, 200); return; }
+      setTimeout(function () {
+        log('opened'); s._setInterstitialState('opened');
+        setTimeout(function () { log('closed'); s._setInterstitialState('closed'); }, ms);
       }, 300);
     };
     return 'adsim ' + mode;
@@ -207,6 +237,9 @@ srv.listen(PORT, '127.0.0.1', async () => {
       const n = arg.split(',').map(Number);
       if (cmd === 'wait') await sleep(n[0] * 1000);
       else if (cmd === 'shot') await shot(arg || 'step');
+      else if (cmd === 'down') { await mouse('mouseMoved', n[0], n[1]); await mouse('mousePressed', n[0], n[1]); await sleep(150); }
+      else if (cmd === 'move') { await mouse('mouseMoved', n[0], n[1]); await sleep(150); }
+      else if (cmd === 'up') { await mouse('mouseReleased', n[0], n[1]); await sleep(150); }
       else if (cmd === 'click') {
         await mouse('mouseMoved', n[0], n[1]);
         await mouse('mousePressed', n[0], n[1]);
@@ -231,6 +264,15 @@ srv.listen(PORT, '127.0.0.1', async () => {
       } else if (cmd === 'hide') console.log('visibility:', await setHidden(true));
       else if (cmd === 'show') console.log('visibility:', await setHidden(false));
       else if (cmd === 'js') console.log(`js ${arg} =>`, JSON.stringify(await evalJs(arg)));
+      else if (cmd === 'pause' || cmd === 'resume') console.log(cmd + ':', await evalJs(`(function(on){
+        var b = window.bridge || window.playgamaBridge;
+        var pb = b && b.advertisement && b.advertisement._platformBridge;
+        if (!pb || !pb._setPauseState) return 'no platform bridge';
+        pb._setPauseState(on);
+        return 'bridge isPaused=' + b.platform.isPaused;
+      })(${cmd === 'pause'})`));
+      else if (cmd === 'state') console.log(`state ${arg} =>`, await evalJs('JSON.stringify(window._probe)'));
+      else if (cmd === 'messages') console.log('messages =>', await evalJs('window._bridgeLog.join(" ")'));
       else if (cmd === 'adsim') {
         const [mode, ms] = arg.split(',');
         console.log(await evalJs(`(${installAdSim.toString()})(${JSON.stringify(mode || 'ok')}, ${Number(ms) || 1500})`));

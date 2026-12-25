@@ -7,7 +7,7 @@
 local territory_map = require("lua_modules.territory_map")
 local player_profile = require("lua_modules.player_profile")
 local constants = require("lua_modules.constants")
-local level_config = require("lua_modules.level_config")
+local campaign_tiers = require("lua_modules.campaign_tiers")
 local i18n = require("lua_modules.i18n")
 
 local M = {}
@@ -136,13 +136,13 @@ end
 function M.build_battle_config(s, battle_type)
 	battle_type = battle_type or ((s.owner == "red") and "assault" or "defense")
 	local def = s.defense_level or 1
-	local lvl_cfg = level_config.get(s.id)
+	-- Enemies and arena, scaled by the Campaign+ tier. Read-only: the war map calls this too.
+	local setup = campaign_tiers.setup(s, battle_type)
 
-	local enemy_count = (battle_type == "assault") and (lvl_cfg.enemy_count or s.garrison or 2) or 2
+	local enemy_count = setup.enemy_count
 	-- The whole squad from the barracks fights every sector battle
 	local player_count = #player_profile.get_squad()
-	local enemy_skill = lvl_cfg.enemy_skill or "normal"
-	local enemy_hp = lvl_cfg.enemy_hp or (def == 1 and 70 or (def == 2 and 85 or 100))
+	local enemy_skill = setup.enemy_skill
 
 	return {
 		mode = constants.MODE_CAMPAIGN,
@@ -155,23 +155,24 @@ function M.build_battle_config(s, battle_type)
 		sector_name_tr = s.name_tr,
 		region = s.region,
 		battle_type = battle_type,
-		biome = lvl_cfg.biome or s.biome,
-		terrain_type = lvl_cfg.terrain_type or s.terrain_preset,
-		terrain_preset = lvl_cfg.terrain_type or s.terrain_preset,
+		biome = setup.biome,
+		terrain_type = setup.terrain,
+		terrain_preset = setup.terrain,
 		potato_count = enemy_count,
 		enemy_count = enemy_count,
 		red_count = enemy_count,
 		player_count = player_count,
 		blue_count = player_count,
-		enemy_hp = enemy_hp,
-		enemy_classes = lvl_cfg.enemy_classes,
-		enemy_levels = lvl_cfg.enemy_levels,
+		enemy_hp = setup.enemy_hp,
+		enemy_classes = setup.enemy_classes,
+		enemy_weapon_level = setup.enemy_weapon_level,
+		campaign_tier = campaign_tiers.tier(),
 		opponent_type = "bot",
 		use_squad = true,
 		enemy_skill = enemy_skill,
 		bot_difficulty = enemy_skill,
 		defense_level = def,
-		income_reward = s.income,
+		income_reward = campaign_tiers.income(s.income),
 	}
 end
 
@@ -433,6 +434,13 @@ function M.resolve_battle(winner_team, points_earned)
 		if territory_map.is_victory("blue") then
 			M.set_phase(M.PHASE_VICTORY)
 			outcome.campaign_won = true
+			-- A leftover alarm could still be "defended" (and lost) on an already won map
+			for id, sec in pairs(territory_map.get_sectors()) do
+				if sec.under_attack then
+					territory_map.set_under_attack(id, false)
+				end
+			end
+			outcome.tier_reward = M.claim_win_reward()
 			player_profile.set_campaign_stats(stats)
 			M.clear_active_battle()
 			return outcome
@@ -490,7 +498,8 @@ function M.resolve_battle(winner_team, points_earned)
 		M.clear_active_battle()
 		return outcome
 	end
-	outcome.income = M.collect_income()
+	-- Income only for a victory: losing on purpose with a large territory used to be the best farm
+	outcome.income = is_victory and M.collect_income() or 0
 	M.set_phase(M.PHASE_COUNTERATTACK)
 
 	-- Check for enemy counter-attack on next turn
@@ -531,7 +540,20 @@ function M.init(force_reset)
 	return M
 end
 
+-- Pays the one-off prize of a won campaign; nil while it is not won or already paid
+function M.claim_win_reward()
+	if not territory_map.is_victory("blue") then
+		return nil
+	end
+	return campaign_tiers.claim_win_reward()
+end
+
 function M.start_new_campaign()
+	-- Only a won campaign moves on to the next Campaign+ tier; a lost one is replayed
+	if territory_map.is_victory("blue") then
+		M.claim_win_reward()
+		campaign_tiers.advance()
+	end
 	territory_map.reset_map()
 	player_profile.set_campaign_turn(1)
 	player_profile.set_campaign_stats({

@@ -8,7 +8,11 @@ local terrain_grid = require("lua_modules.terrain_grid")
 local game_state = require("lua_modules.game_state")
 local camera_controller = require("lua_modules.camera_controller")
 local match_spawner = require("lua_modules.match_spawner")
+local daily_challenge = require("lua_modules.daily_challenge")
+local skills = require("lua_modules.skills")
 local sdk = require("main.sdk")
+local pause = require("lua_modules.pause")
+local tutorial = require("lua_modules.tutorial")
 
 local MAX_DOTS = 14
 
@@ -110,6 +114,7 @@ local function impact_tint(shooter, weapon, x, y, ended_on_ground)
 end
 
 local function show_trajectory(self, origin_x, origin_y, vx, vy, weapon, notify)
+	weapon = daily_challenge.tune_weapon(weapon)
 	local points = physics_sim.calculate_trajectory(origin_x, origin_y, vx, vy, weapon, terrain_grid, MAX_DOTS, game_state.wind_vector)
 	local last_pt = points[#points]
 	-- The preview stops early on long arcs: only a stop short of MAX_DOTS is a real impact
@@ -287,16 +292,43 @@ local function on_target_input(self, potato, weapon, action)
 	return true
 end
 
+-- Drops a drag without firing: a pause or a lost focus took the screen away from the player
+local function cancel_drag(self)
+	if not self.dragging then
+		return
+	end
+	self.dragging = false
+	game_state.is_aiming = false
+	game_state.aim_vx = nil
+	game_state.aim_vy = nil
+	self.last_vx = 0
+	self.last_vy = 0
+	if self.aim_notified then
+		self.aim_notified = false
+		pcall(msg.post, "/gui_hud#gui", "aim_state", { is_aiming = false })
+	end
+	hide_guide(self)
+end
+
 function on_input(self, action_id, action)
 	-- Platform pause (portal overlay, ad, hidden tab): drop aiming/drags in progress and swallow
 	-- the touch so releasing it after resume cannot fire the weapon.
-	if sdk.is_platform_paused() then
-		if self.dragging then
-			self.dragging = false
-			game_state.is_aiming = false
-			hide_guide(self)
-		end
+	if pause.is_platform() then
+		cancel_drag(self)
 		return true
+	end
+	if game_state.is_paused then
+		cancel_drag(self)
+		return false -- the pause menu handles the input
+	end
+	if action_id == hash("touch") then
+		if action.pressed then
+			self.press_serial = pause.serial()
+		elseif self.dragging and pause.serial() ~= self.press_serial then
+			-- Interrupted between two frames (tab hidden and back, focus lost): this release is not a shot
+			cancel_drag(self)
+			return true
+		end
 	end
 
 	-- Only allow input when active turn and not bot
@@ -317,7 +349,8 @@ function on_input(self, action_id, action)
 		return false
 	end
 
-	local weapon = weapons.get(game_state.selected_weapon_id)
+	-- The preview follows the shooter's skill buffs (wind, power, blast)
+	local weapon = skills.shot_weapon(weapons.get(game_state.selected_weapon_id), potato)
 
 	if action_id == hash("touch") and weapon.aim == "target" then
 		return on_target_input(self, potato, weapon, action)
@@ -430,6 +463,7 @@ function on_input(self, action_id, action)
 			local min_fire_len = is_slingshot and 16 or 18
 			if len > min_fire_len and (self.last_vx ~= 0 or self.last_vy ~= 0) then
 				-- Fire weapon!
+				tutorial.on_aim(self.last_vx)
 				game_state.tutorial_first_shot_done = true
 				msg.post("/gui_hud#gui", "tutorial_shot_fired")
 				msg.post("/main#main", "fire_weapon", {
@@ -463,7 +497,7 @@ function on_message(self, message_id, message, sender)
 				show_target(self, message.target_x, constants.WORLD_HEIGHT)
 				return
 			end
-			show_trajectory(self, potato.pos.x, potato.pos.y + 8, message.vx, message.vy, weapon)
+			show_trajectory(self, potato.pos.x, potato.pos.y + 8, message.vx, message.vy, skills.shot_weapon(weapon, potato))
 			local facing_dir = (message.vx >= 0) and 1 or -1
 			potato.facing = facing_dir
 			if potato.url then
@@ -491,6 +525,9 @@ function on_message(self, message_id, message, sender)
 		if not self.dragging and not game_state.is_aiming then
 			hide_guide(self)
 		end
+
+	elseif message_id == hash("cancel_drag") then
+		cancel_drag(self)
 
 	elseif message_id == hash("hide_aim") then
 		self.dragging = false

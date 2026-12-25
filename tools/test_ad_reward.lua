@@ -13,6 +13,7 @@ package.path = "./?.lua;" .. package.path
 local clock = 1000
 socket = { gettime = function() return clock end }
 sys = { get_engine_info = function() return { is_debug = false } end }
+package.loaded["lua_modules.i18n"] = { t = function(key) return key end }
 
 local sdk = { ad_showing = false, rewarded_supported = true }
 function sdk.is_rewarded_supported() return sdk.rewarded_supported end
@@ -107,6 +108,21 @@ case("no reward: failed is drawn, nothing granted", function()
 	check(ad_reward.show(gui, "k", h) == true, "a new request is possible after a failure")
 end)
 
+case("failed is told whether the player closed the ad early", function()
+	local gui, got = {}, {}
+	local h = { failed = function(skipped) got[#got + 1] = skipped end }
+	sdk.reward_skipped = true
+	ad_reward.show(gui, "k", h)
+	pending(false)
+	ad_reward.flush(gui)
+	sdk.reward_skipped = false
+	ad_reward.show(gui, "k", h)
+	pending(false)
+	ad_reward.flush(gui)
+	check(got[1] == true and got[2] == false, "skipped, then unavailable")
+	check(ad_reward.fail_text(true) == "flow_ad_skipped" and ad_reward.fail_text(false) == "ui_ad_none", "two messages")
+end)
+
 case("second tap while the ad runs is ignored", function()
 	local gui, log, h = {}, recorder()
 	check(ad_reward.show(gui, "k", h) == true, "first tap requests")
@@ -156,6 +172,17 @@ case("silent platform then a late failure: failed is not repeated", function()
 	pending(false)
 	ad_reward.flush(gui)
 	check(#log == 1, "a single failed")
+end)
+
+case("the SDK gave up, then the ad opened after all: granted once", function()
+	local gui, log, h = {}, recorder()
+	ad_reward.show(gui, "k", h)
+	pending(false)
+	ad_reward.flush(gui)
+	pending(true)
+	pending(true)
+	ad_reward.flush(gui)
+	check(#log == 3 and log[1] == "failed" and log[2] == "grant" and log[3] == "present", "late reward paid once")
 end)
 
 case("grant error: the player is told it failed", function()

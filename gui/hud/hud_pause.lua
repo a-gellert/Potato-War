@@ -117,6 +117,9 @@ function M.build(self)
 			-- Stay paused while the exit ad loads: on the web the callback only comes when the ad
 			-- closes, and the battle must not run (or be ended) underneath it
 			self.exit_pending = true
+			-- leaving for good: gameplay must not restart after the ad or when the dialog closes
+			self.resume_gameplay = false
+			game_state.gameplay_stop()
 			game_state.on_level_closed(function()
 				self.exit_pending = false
 				M.toggle(self, false)
@@ -185,6 +188,17 @@ function M.toggle(self, force_state)
 	gui.set_enabled(self.pause_root, self.is_pause_open)
 
 	game_state.is_paused = self.is_pause_open
+
+	-- Portals count gameplay time: the pause menu stops it, closing the menu starts it again
+	if self.is_pause_open then
+		if game_state.is_gameplay_active then
+			self.resume_gameplay = true
+			game_state.gameplay_stop()
+		end
+	elseif self.resume_gameplay then
+		self.resume_gameplay = false
+		game_state.gameplay_start()
+	end
 
 	if self.is_pause_open then
 		hide_aim()

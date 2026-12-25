@@ -1,6 +1,7 @@
 -- gui/main_menu/menu_home.lua
 -- Home screen: commander bar, coins and stars, the squad leader in his hat, navigation to the
--- arsenal / squad / hats, the campaign card and the two battle buttons.
+-- arsenal / squad / hats, the campaign and daily challenge cards and the battle buttons
+-- (one-tap quick battle, the custom lobby next to it, the war map).
 
 local kit = require("lua_modules.ui_kit")
 local i18n = require("lua_modules.i18n")
@@ -10,6 +11,9 @@ local classes = require("lua_modules.classes")
 local territory_map = require("lua_modules.territory_map")
 local strategic_campaign = require("lua_modules.strategic_campaign")
 local meta_progression = require("lua_modules.meta_progression")
+local quick_play = require("lua_modules.quick_play")
+local daily_challenge = require("lua_modules.daily_challenge")
+local daily_rewards = require("lua_modules.daily_rewards")
 
 local M = {}
 
@@ -42,21 +46,28 @@ function M.build(self, handlers)
 	h.vignette = kit.box(root, "vignette", 0, 0, 3200, 2200, vmath.vector4(0, 0, 0, 0.75))
 	gui.set_adjust_mode(h.vignette, gui.ADJUST_STRETCH)
 
-	-- Top bar: commander level, coins, stars, settings spanning across any screen width
-	local top_dim = kit.box(root, "dim", 0, 246, 4000, 56, vmath.vector4(1, 1, 1, 0.6))
+	-- Top bar: commander level, coins, stars, settings spanning across any screen width. Its own
+	-- group anchored to the top: on 4:3 the centred 16:9 layout would leave it below the edge
+	local top = kit.group(nil, 480, 516, 960, 56)
+	gui.set_yanchor(top, gui.ANCHOR_TOP)
+	h.top = top
+	local top_dim = kit.box(top, "dim", 0, 0, 4000, 56, vmath.vector4(1, 1, 1, 0.6))
 	gui.set_adjust_mode(top_dim, gui.ADJUST_STRETCH)
-	local top_line = kit.box(root, "white", 0, 217, 4000, 2, vmath.vector4(0.95, 0.72, 0.2, 0.55))
+	local top_line = kit.box(top, "white", 0, -29, 4000, 2, vmath.vector4(0.95, 0.72, 0.2, 0.55))
 	gui.set_adjust_mode(top_line, gui.ADJUST_STRETCH)
-	kit.icon(root, "ic_level", -440, 246, 50)
-	h.level = kit.text(root, "1", -440, 246, 22, { font = "title" })
-	h.commander = kit.text(root, "", -408, 257, 13, { font = "label", align = "left", color = kit.C.muted })
-	h.xp_bar = kit.bar(root, -333, 236, 150, 14, kit.C.xp)
-	h.xp_text = kit.text(root, "", -333, 236, 11, { font = "label" })
-	h.coins = kit.counter(root, "ic_coin", 200, 246, 136, "0", 34 * 0.9)
-	h.stars = kit.counter(root, "ic_star", 334, 246, 104, "0", 34 * 0.9)
+	kit.icon(top, "ic_level", -440, 0, 50)
+	h.level = kit.text(top, "1", -440, 0, 22, { font = "title" })
+	h.commander = kit.text(top, "", -408, 11, 13, { font = "label", align = "left", color = kit.C.muted })
+	h.xp_bar = kit.bar(top, -333, -10, 150, 14, kit.C.xp)
+	h.xp_text = kit.text(top, "", -333, -10, 11, { font = "label" })
+	h.coins = kit.counter(top, "ic_coin", 200, 0, 136, "0", 34 * 0.9)
+	h.stars = kit.counter(top, "ic_star", 334, 0, 104, "0", 34 * 0.9)
 	-- "+" on the coin counter opens the store
-	kit.icon_button(self.ui, root, "home_coins_plus", 262, 246, 30, "ic_plus", handlers.store, "round")
-	kit.icon_button(self.ui, root, "home_settings", 438, 246, 46, "ic_gear", handlers.settings)
+	kit.icon_button(self.ui, top, "home_coins_plus", 262, 0, 30, "ic_plus", handlers.store, "round")
+	kit.icon_button(self.ui, top, "home_settings", 438, 0, 46, "ic_gear", handlers.settings)
+	-- Daily supply drop, with a badge while today's is unclaimed
+	local gift = kit.icon_button(self.ui, top, "home_gift", 96, 0, 46, "crate_gold", handlers.gift)
+	h.gift_badge = kit.badge(gift.node, 17, 15)
 
 	-- Title
 	h.title = kit.text(root, "GREAT POTATO WAR", 0, 168, 52, { font = "title", color = kit.C.gold, max_w = 640 })
@@ -80,7 +91,7 @@ function M.build(self, handlers)
 	}
 
 	-- Campaign card
-	local card = kit.panel(root, 360, 30, 210, 170)
+	local card = kit.panel(root, 360, 42, 210, 170)
 	local header = kit.box(card, "header", 0, 63, 202, 40)
 	h.camp_title = kit.text(header, "", 0, 2, 18, { font = "title", color = kit.C.gold, max_w = 180 })
 	kit.icon(card, "ic_flag", -70, 12, 40)
@@ -89,7 +100,18 @@ function M.build(self, handlers)
 	h.camp_turn = kit.text(card, "", 0, -40, 15, { font = "label", color = kit.C.muted })
 	h.camp_income = kit.text(card, "", 0, -62, 14, { font = "label", color = kit.C.gold })
 
+	-- Daily challenge card: the whole card starts today's battle
+	local daily = kit.button(self.ui, root, "home_daily", 360, -104, 210, 108, { style = "dark", on_click = handlers.daily })
+	kit.set_image(daily.node, "panel") -- looks like the campaign card above it
+	h.daily_title = kit.text(daily.node, "", 0, 35, 17, { font = "title", color = kit.C.gold, max_w = 186 })
+	h.daily_name = kit.text(daily.node, "", 0, 12, 16, { font = "label", max_w = 192 })
+	h.daily_desc = kit.text(daily.node, "", 0, -10, 12, { font = "label", color = kit.C.muted, max_w = 194 })
+	h.daily_status = kit.text(daily.node, "", 0, -33, 13, { font = "label", max_w = 190 })
+	h.daily_badge = kit.badge(daily.node, 98, 48)
+
 	-- Battle buttons
+	h.difficulty = kit.text(root, "", 30, -157, 13, { font = "label", color = kit.C.muted, max_w = 236 })
+	h.custom = kit.button(self.ui, root, "home_custom", -170, -218, 140, 48, { style = "dark", label = "", px = 15, on_click = handlers.custom })
 	h.quick = kit.button(self.ui, root, "home_quick", 30, -207, 236, 72, { style = "steel", icon = "ic_battle", icon_size = 40, label = "", px = 20, on_click = handlers.quick })
 	h.campaign = kit.button(self.ui, root, "home_campaign", 318, -207, 300, 86, { style = "gold", icon = "ic_map", icon_size = 48, label = "", px = 26, on_click = handlers.campaign })
 	gui.animate(h.campaign.node, "scale", vmath.vector3(1.04, 1.04, 1), gui.EASING_INOUTSINE, 0.9, 0, nil, gui.PLAYBACK_LOOP_PINGPONG)
@@ -135,6 +157,7 @@ function M.refresh(self)
 	gui.set_enabled(h.nav[1].badge, progression.any_weapon_upgrade())
 	gui.set_enabled(h.nav[2].badge, progression.squad_can_improve())
 	gui.set_enabled(h.nav[4].badge, meta_progression.any_affordable())
+	gui.set_enabled(h.gift_badge, daily_rewards.can_claim())
 
 	local stats = territory_map.get_stats()
 	kit.set_text(h.camp_title, i18n.t("ui_campaign_card"), 180, 18, "title")
@@ -143,12 +166,33 @@ function M.refresh(self)
 	kit.set_text(h.camp_turn, string.format(i18n.t("ui_turn_fmt"), strategic_campaign.get_turn()), 180, 15, "label")
 	kit.set_text(h.camp_income, string.format(i18n.t("ui_income_fmt"), territory_map.get_income("blue")), 180, 14, "label")
 
+	local today = daily_challenge.info()
+	local won = daily_challenge.won_today(today.day)
+	local streak = daily_challenge.streak(today.day)
+	local status
+	if won then
+		status = i18n.t("daily_card_won", streak)
+	elseif streak > 0 then
+		status = i18n.t("daily_card_streak", streak)
+	else
+		status = i18n.t("daily_card_reward", daily_challenge.REWARD.coins)
+	end
+	kit.set_text(h.daily_title, i18n.t("daily_title"), 186, 17, "title")
+	kit.set_text(h.daily_name, daily_challenge.modifier_name(today.modifier), 192, 16, "label")
+	kit.set_text(h.daily_desc, daily_challenge.modifier_desc(today.modifier), 194, 12, "label")
+	kit.set_text(h.daily_status, status, 190, 13, "label")
+	gui.set_color(h.daily_status, won and kit.C.green or kit.C.gold)
+	gui.set_enabled(h.daily_badge, not won)
+
+	h.custom.set_label(i18n.t("quick_custom"))
+	kit.set_text(h.difficulty, quick_play.difficulty_text(), 236, 13, "label")
 	h.quick.set_label(i18n.t("ui_quick"))
 	h.campaign.set_label(i18n.t("ui_campaign"))
 end
 
 function M.set_enabled(self, enabled)
 	gui.set_enabled(self.home.root, enabled)
+	gui.set_enabled(self.home.top, enabled)
 end
 
 return M

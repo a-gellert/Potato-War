@@ -5,6 +5,7 @@
 local constants = require("lua_modules.constants")
 local terrain_grid = require("lua_modules.terrain_grid")
 local sound_manager = require("lua_modules.sound_manager")
+local pause = require("lua_modules.pause")
 
 go.property("target_x", 960)
 go.property("dir", 1)
@@ -37,6 +38,8 @@ function init(self)
 end
 
 function update(self, dt)
+	dt = pause.step(dt)
+	if not dt then return end -- paused: the pause menu, an ad, the portal or a hidden tab
 	self.time = self.time + dt
 	local p = go.get_position()
 	p.x = p.x + SPEED * self.dir * dt

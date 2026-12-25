@@ -13,6 +13,8 @@ local weapons = require("lua_modules.weapons")
 local terrain_grid = require("lua_modules.terrain_grid")
 local physics_sim = require("lua_modules.physics_sim")
 local bot_ai = require("lua_modules.bot_ai")
+local skills = require("lua_modules.skills")
+local level_config = require("lua_modules.level_config")
 local game_state = require("lua_modules.game_state")
 local i18n = require("lua_modules.i18n")
 
@@ -23,6 +25,7 @@ local MOVE_TIMEOUT = 3.5     -- longest walk
 local SETTLE_TIMEOUT = 1.5   -- longest wait for the bot to stop moving before thinking
 local HURRY_TIME = 6.0       -- with less turn time left the bot skips walking
 local CHAT_CHANCE = 0.55
+local PACE = { easy = 0.7, normal = 0.75 } -- shorter pauses of the weaker bots; hard and pvp: 1
 
 local function set_facing(bot, facing)
 	if facing == 0 or facing == bot.facing then
@@ -93,14 +96,45 @@ local function start_turn(self, bot)
 
 	-- Start in SURVEY state (Worms style: looking left and right, checking position)
 	self.bot_state = "survey"
-	self.bot_timer = (is_pvp and 0.9 or 0.55) + math.random() * 0.35
+	self.bot_pace = not is_pvp and PACE[level_config.normalize_skill(bot_skill)] or 1
+	self.bot_timer = ((is_pvp and 0.9 or 0.55) + math.random() * 0.35) * self.bot_pace
 	self.bot_survey_flips = 0
 	self.bot_survey_flip_timer = 0.22
 end
 
-local function begin_settle(self)
+local LEAP_SETTLE_TIMEOUT = 3.5 -- a skill leap flies longer than a hop
+
+local function begin_settle(self, bot)
 	self.bot_state = "settle"
-	self.bot_timer = SETTLE_TIMEOUT
+	self.bot_timer = (bot and not bot.is_grounded) and LEAP_SETTLE_TIMEOUT or SETTLE_TIMEOUT
+end
+
+-- Class skill at this point of the turn, if the bot sees a reason for it
+local LEAPS = { tactical_breach = true, smoke_screen = true, rocket_jump = true }
+
+local function use_skill(self, bot, phase)
+	local plan = self.bot_move
+	if phase == "shot" then
+		plan = self.bot_plan
+	end
+	if not bot_ai.wants_skill(bot, game_state.potatoes, terrain_grid, phase, self.bot_skill, self.bot_is_pvp, plan) then
+		return false
+	end
+	-- Leap at the enemy when fit, away from them when hurt
+	if LEAPS[skills.def_of(bot).id] then
+		local enemies = {}
+		for _, p in ipairs(game_state.potatoes) do
+			if p.is_alive and p.team ~= bot.team then
+				enemies[#enemies + 1] = p
+			end
+		end
+		local target = bot_ai.select_target(bot, enemies, terrain_grid)
+		if target then
+			local dir = (target.pos.x >= bot.pos.x) and 1 or -1
+			set_facing(bot, (bot.hp < bot.max_hp * 0.5) and -dir or dir)
+		end
+	end
+	return skills.use(bot)
 end
 
 local function update_survey(self, bot, dt)
@@ -115,15 +149,16 @@ local function update_survey(self, bot, dt)
 	end
 
 	if self.bot_timer <= 0 then
+		use_skill(self, bot, "move") -- heals and mobility
 		local move = self.bot_move
-		if move and move.intent ~= "hold" and game_state.turn_timer > HURRY_TIME then
+		if move and move.intent ~= "hold" and game_state.turn_timer > HURRY_TIME and bot.is_grounded then
 			self.bot_state = "move"
 			self.bot_timer = MOVE_TIMEOUT
 			self.bot_stuck_timer = 0
 			self.bot_last_x = bot.pos.x
 			say(bot, move.chat)
 		else
-			begin_settle(self)
+			begin_settle(self, bot)
 		end
 	end
 end
@@ -135,11 +170,11 @@ local function update_move(self, bot, dt)
 	local dir = (dx > 0) and 1 or -1
 
 	if math.abs(dx) < 4 or self.bot_timer <= 0 or game_state.turn_timer < HURRY_TIME * 0.5 then
-		begin_settle(self)
+		begin_settle(self, bot)
 		return
 	end
 	if bot.is_grounded and hazard_ahead(bot, dir) then
-		begin_settle(self)
+		begin_settle(self, bot)
 		return
 	end
 
@@ -157,7 +192,7 @@ local function update_move(self, bot, dt)
 		self.bot_stuck_timer = self.bot_stuck_timer + dt
 		if self.bot_stuck_timer > 0.35 then
 			if self.bot_stuck_timer > 1.0 then
-				begin_settle(self)
+				begin_settle(self, bot)
 				return
 			end
 			jump(bot)
@@ -176,10 +211,15 @@ local function update_settle(self, bot, dt)
 	self.bot_timer = self.bot_timer - dt
 	local still = bot.is_grounded and math.abs(bot.vel.x) < 6 and math.abs(bot.vel.y) < 6
 	if still or self.bot_timer <= 0 then
+		-- Guards and shot buffs, from where it stands; a skill that moves the bot settles again
+		if use_skill(self, bot, "aim") and not bot.is_grounded then
+			begin_settle(self, bot)
+			return
+		end
 		self.bot_state = "think"
-		self.bot_timer = self.bot_is_pvp and (0.8 + math.random() * 0.5) or (0.35 + math.random() * 0.3)
+		self.bot_timer = (self.bot_is_pvp and (0.8 + math.random() * 0.5) or (0.35 + math.random() * 0.3)) * self.bot_pace
 		if M.resolve_sniper(bot) then
-			self.bot_timer = self.bot_timer + 0.5 -- snipers take their time
+			self.bot_timer = self.bot_timer + 0.5 * self.bot_pace -- snipers take their time
 		end
 		local skill, is_pvp = self.bot_skill, self.bot_is_pvp
 		-- Yields back to the frame once this frame's share of solver time is used up
@@ -217,7 +257,7 @@ end
 local function begin_aim(self, bot)
 	local plan = self.bot_plan
 	self.bot_state = "aim"
-	self.bot_aim_total = (self.bot_is_pvp and 1.0 or 0.7) + math.random() * 0.4
+	self.bot_aim_total = ((self.bot_is_pvp and 1.0 or 0.7) + math.random() * 0.4) * self.bot_pace
 	self.bot_aim_timer = self.bot_aim_total
 	self.bot_overshoot_angle = (math.random() > 0.5 and 0.09 or -0.09)
 	game_state.select_weapon(plan.weapon_id)
@@ -225,6 +265,7 @@ local function begin_aim(self, bot)
 	if bot.url then
 		msg.post(bot.url, "set_weapon", { weapon_id = plan.weapon_id })
 	end
+	use_skill(self, bot, "shot")
 	say(bot, plan.chat)
 end
 

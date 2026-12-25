@@ -230,14 +230,14 @@ function M.double(self)
 				self.on_changed()
 			end
 		end,
-		failed = function()
+		failed = function(skipped)
 			if current() and not self.daily_doubled then
 				local b = self.daily.double
 				b.set_enabled(true)
-				kit.button_notice(b, i18n.t("ui_ad_none"), i18n.t("ui_double"))
+				kit.button_notice(b, ad_reward.fail_text(skipped), i18n.t("ui_double"))
 				-- the full sentence on the free line above the buttons
 				local hint = self.daily.hint
-				local text = i18n.t("ui_ad_unavailable")
+				local text = ad_reward.fail_text(skipped, "ui_ad_unavailable")
 				kit.set_text(hint, text, 600, 16, "label")
 				gui.set_color(hint, kit.C.red)
 				kit.pop_in(hint)

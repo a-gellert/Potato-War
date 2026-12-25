@@ -149,6 +149,23 @@ function M.set_text(node, str, max_w, px, font)
 	end
 end
 
+-- Wraps a text node inside max_w x max_h, shrinking the font until it fits
+function M.fit_block(node, max_w, max_h, px, font)
+	local k = (px or 18) / M.FONT_PX[font or "body"]
+	local res = gui.get_font_resource(gui.get_font(node))
+	local text = gui.get_text(node)
+	for _ = 1, 12 do
+		local m = resource.get_text_metrics(res, text, { width = max_w / k, line_break = true })
+		if m.width * k <= max_w + 1 and m.height * k <= max_h + 1 then
+			break
+		end
+		k = k * 0.92
+	end
+	gui.set_line_break(node, true)
+	gui.set_size(node, vmath.vector3(max_w / k, max_h / k, 0))
+	gui.set_scale(node, vmath.vector3(k, k, 1))
+end
+
 -- Icon fitted into a size x size square. opts: texture ("ui"|"game"), color
 function M.icon(parent, image, x, y, size, opts)
 	opts = opts or {}

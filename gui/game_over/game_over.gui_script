@@ -11,6 +11,7 @@ local go_report = require("gui.game_over.go_report")
 local go_loot = require("gui.game_over.go_loot")
 local go_actions = require("gui.game_over.go_actions")
 local go_seamless = require("gui.game_over.go_seamless")
+local go_duel = require("gui.game_over.go_duel")
 local match_results = require("lua_modules.match_results")
 local ad_reward = require("lua_modules.ad_reward")
 
@@ -25,6 +26,7 @@ local function build(self)
 	self.subtitle = kit.text(root, "", 0, 186, 16, { font = "label", color = kit.C.muted, max_w = 820 })
 	go_report.build(self, root)
 	go_loot.build(self, root)
+	go_duel.build(self, root)
 	go_actions.build(self, root)
 	gui.set_enabled(root, false)
 end
@@ -42,6 +44,9 @@ local function show_debrief(self, data)
 	else
 		title, color = i18n.t("ui_draw"), kit.C.white
 	end
+	if data.duel == "hotseat" then
+		title, color = go_duel.title(winner)
+	end
 	kit.set_text(self.title, title, 700, 54, "title")
 	gui.set_color(self.title, color)
 	gui.set_color(self.title_glow, vmath.vector4(color.x, color.y, color.z, 0.25))
@@ -51,7 +56,7 @@ local function show_debrief(self, data)
 	if outcome then
 		sub = outcome.campaign_won and i18n.t("ui_campaign_won") or i18n.field(outcome, "message")
 	end
-	kit.set_text(self.subtitle, sub, 820, 16, "label")
+	kit.set_text(self.subtitle, data.note or sub, 820, 16, "label") -- note: quick / daily battles
 
 	-- The onboarding battle also hands out its hat: show it among the loot
 	local progress = data.progress or {}
@@ -63,7 +68,11 @@ local function show_debrief(self, data)
 	data.progress = progress
 
 	go_report.show(self, (progress.members and #progress.members > 0) and progress or nil)
-	go_loot.show(self, data)
+	gui.set_enabled(self.loot.panel, data.duel == nil)
+	if data.duel == nil then
+		go_loot.show(self, data)
+	end
+	go_duel.show(self, data)
 	go_actions.show(self, data)
 end
 
@@ -89,7 +98,7 @@ end
 
 function on_message(self, message_id, message, sender)
 	if message_id == hash("revive_failed") then
-		go_loot.revive_failed(self)
+		go_loot.revive_failed(self, message.skipped)
 	elseif message_id == hash("show_result") then
 		local data = match_results.last or {}
 		msg.post(".", "enable")

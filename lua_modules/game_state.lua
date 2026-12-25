@@ -10,6 +10,9 @@ local level_config = require("lua_modules.level_config")
 local inventory_manager = require("lua_modules.inventory_manager")
 local classes = require("lua_modules.classes")
 local meta_progression = require("lua_modules.meta_progression")
+local objectives = require("lua_modules.objectives")
+local daily_challenge = require("lua_modules.daily_challenge")
+local overtime = require("lua_modules.overtime")
 
 local sdk = require("main.sdk")
 
@@ -68,9 +71,12 @@ function M.rewarded_break(callback, placement)
 	local rewarded = false
 	-- Grant as soon as the platform reports the reward, not on the later "closed" event: some
 	-- portals keep the ad state open for a while after the watch, and the shop must update at once.
+	-- A reward confirmed after a failure (the SDK gave up on an ad that opened late) still counts.
+	local paid = false
 	local function finish(success)
-		if called then return end
+		if paid or (called and not success) then return end
 		called = true
+		paid = success == true
 		if callback then callback(success) end
 	end
 	sdk.rewarded_break(function()
@@ -278,6 +284,8 @@ M.on_ammo_changed = nil
 M.on_cards_offered = nil
 M.on_game_over = nil
 M.can_settle = nil
+M.on_unit_turn_start = nil
+M.on_unit_turn_end = nil
 
 function M.set_state(new_state)
 	M.state = new_state
@@ -323,6 +331,7 @@ end
 -- Start a new match
 function M.start_match(mode, campaign_lvl)
 	M.mode = mode or constants.MODE_CAMPAIGN
+	overtime.reset(M.mode ~= constants.MODE_TUTORIAL and not M.net)
 	M.campaign_level = campaign_lvl or 1
 	M.net_turn = 0
 	M.net_waiting_turn = false
@@ -416,6 +425,7 @@ end
 function M.start_battle(lobby_config)
 	lobby_config = lobby_config or {}
 	M.mode = (lobby_config.opponent_type == "human") and constants.MODE_QUICK_PVP or constants.MODE_QUICK_BOT
+	overtime.reset(not (lobby_config.is_net or lobby_config.is_seamless_battle))
 	M.campaign_level = 1
 	M.net_turn = 0
 	M.net_waiting_turn = false
@@ -457,7 +467,18 @@ function M.start_battle(lobby_config)
 	end
 	M.is_gameplay_active = false
 	M.gameplay_started = false
-	M.set_state(constants.STATE_INTRO)
+
+	-- War-map sector battles open with a choice of two bonus cards (gui/hud/hud_cards.lua)
+	if cards.eligible(lobby_config) then
+		local first = player_profile.get_squad()[1]
+		M.current_cards = { cards.draw(first and first.class_id) }
+		M.set_state(constants.STATE_CARD_SELECT)
+		if M.on_cards_offered then
+			M.on_cards_offered(M.current_cards[1], M.current_cards[2])
+		end
+	else
+		M.set_state(constants.STATE_INTRO)
+	end
 end
 
 -- Get current match configuration
@@ -516,7 +537,7 @@ end
 function M.pick_active_potato()
 	local team_potatoes = {}
 	for _, p in ipairs(M.potatoes) do
-		if p.team == M.active_team and p.is_alive then
+		if p.team == M.active_team and p.is_alive and not p.no_turn then
 			table.insert(team_potatoes, p)
 		end
 	end
@@ -547,6 +568,7 @@ local function apply_turn_start_dot(p)
 		local s = p.statuses[st]
 		if s and (s.duration or 0) > 0 then
 			local dmg = s.power or ((st == "burning") and 14 or 10)
+			dmg = math.floor(dmg * overtime.damage_mult() + 0.5)
 			p.hp = math.max(0, p.hp - dmg)
 			dot[(st == "burning") and "burn" or "poison"] = dmg
 			s.duration = s.duration - 1
@@ -595,6 +617,7 @@ local function begin_current_turn()
 		local wind_dir = (math.random() > 0.5) and 1 or -1
 		wind_x = wind_dir * math.random(0, 30)
 		wind_y = math.random(-3, 3)
+		wind_x = daily_challenge.tune_wind(wind_x)
 	end
 	if M.mode == constants.MODE_TUTORIAL then
 		wind_x, wind_y = 0, 0
@@ -618,14 +641,20 @@ local function begin_current_turn()
 			inventory_manager.update_turn(M.active_potato.id)
 			M.player_loadout = inventory_manager.get_loadout(M.active_potato.id)
 		end
+		-- Class skills (lua_modules/skills.lua): guards expire, regeneration ticks
+		if M.on_unit_turn_start then
+			M.on_unit_turn_start(M.active_potato)
+		end
 		local dot = apply_turn_start_dot(M.active_potato)
 		if M.active_potato.url then
 			msg.post(M.active_potato.url, "on_turn_start", dot)
 		end
 	end
 
-	-- Meta-progression regeneration: heal the player's active fighter at the start of its turn
-	if M.mode == constants.MODE_CAMPAIGN and M.active_team == constants.TEAM_BLUE then
+	-- Meta-progression regeneration: heal the player's active fighter at the start of its turn.
+	-- Works in every battle against bots; duels between two people stay free of profile bonuses.
+	if M.mode ~= constants.MODE_TUTORIAL and M.mode ~= constants.MODE_QUICK_PVP and M.active_team == constants.TEAM_BLUE
+		and not (M.battle and M.battle.fixed_levels) then
 		meta_progression.apply_round_regen(M.active_potato, M)
 	end
 
@@ -791,23 +820,21 @@ function M.select_card(card_index)
 		return
 	end
 
-	if chosen_card.type == "heal" then
+	if chosen_card.type == "hp" then
+		-- Units spawn at full health, so the card raises the maximum for this battle
 		sound_manager.play_heal()
-		local max_p_hp = meta_progression.get_player_max_hp()
-		local heal_amt = chosen_card.heal_amount or 30
-		local cur = player_profile.get_campaign_hp() or max_p_hp
-		local next_hp = math.min(max_p_hp, cur + heal_amt)
-		player_profile.set_campaign_hp(next_hp)
+		local amount = chosen_card.hp
 		for _, p in ipairs(M.potatoes) do
 			if p.team == constants.TEAM_BLUE and p.is_alive then
-				p.hp = math.min(p.max_hp, p.hp + heal_amt)
+				p.max_hp = p.max_hp + amount
+				p.hp = p.hp + amount
 				if p.url then
-					msg.post(p.url, "apply_heal", { amount = heal_amt })
+					msg.post(p.url, "apply_heal", { amount = amount, max_hp = p.max_hp })
 				end
 				msg.post("/gui_hud#gui", "show_damage", {
 					x = p.pos.x,
 					y = p.pos.y,
-					amount = heal_amt,
+					amount = amount,
 					is_heal = true
 				})
 			end
@@ -838,6 +865,9 @@ function M.next_turn()
 			pcall(function() msg.post(M.active_potato.url, "on_turn_end") end)
 		end
 	end
+	if M.on_unit_turn_end then
+		M.on_unit_turn_end(M.active_potato)
+	end
 
 	-- Guest: freeze until the host sends the next authoritative turn
 	if M.net and not M.net.is_host then
@@ -845,6 +875,18 @@ function M.next_turn()
 		M.set_state(constants.STATE_SETTLING)
 		M.settle_timer = 0
 		return
+	end
+
+	-- Long battles: every fighter pays between rounds (lua_modules/overtime.lua)
+	local drain = overtime.on_turn_end()
+	if drain > 0 then
+		for _, loss in ipairs(overtime.drain(M.potatoes, drain)) do
+			local p = loss.potato
+			if p.url then
+				msg.post(p.url, "apply_damage", { damage = loss.amount })
+				msg.post("/gui_hud#gui", "show_damage", { x = p.pos.x, y = p.pos.y, amount = loss.amount })
+			end
+		end
 	end
 
 	-- Check match end
@@ -857,20 +899,24 @@ function M.next_turn()
 			if p.team == constants.TEAM_BLUE then
 				blue_alive = blue_alive + 1
 				blue_potato = p
-			else
+			elseif not p.is_depot then
 				red_alive = red_alive + 1
 			end
 		end
 	end
 
-	if blue_alive == 0 or red_alive == 0 then
+	-- Sector battles can end on more than a wiped-out side (lua_modules/objectives.lua)
+	-- Reinforcements may arrive right now: they count before the verdict
+	red_alive = red_alive + objectives.on_turn_end(M.active_team, blue_alive, red_alive)
+	local winner = objectives.judge(blue_alive, red_alive)
+	if winner then
 		M.set_state(constants.STATE_GAME_OVER)
 		local points_earned = 0
 		local hp_healed = 0
 		local current_hp = 0
 		local next_hp = 0
 
-		if blue_alive > 0 then
+		if winner == constants.TEAM_BLUE then
 			M.winner_team = constants.TEAM_BLUE
 			if M.mode == constants.MODE_CAMPAIGN and blue_potato then
 				current_hp = blue_potato.hp
@@ -884,7 +930,7 @@ function M.next_turn()
 				player_profile.add_points(points_earned, "battle")
 			end
 			-- Other modes pay their coins through progression.finish_battle (match_results)
-		elseif red_alive > 0 then
+		elseif winner == constants.TEAM_RED then
 			M.winner_team = constants.TEAM_RED
 			if M.mode == constants.MODE_CAMPAIGN then
 				player_profile.reset_campaign_hp()

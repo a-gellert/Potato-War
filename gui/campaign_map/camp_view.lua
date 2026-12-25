@@ -6,7 +6,7 @@ local kit = require("lua_modules.ui_kit")
 local i18n = require("lua_modules.i18n")
 local territory_map = require("lua_modules.territory_map")
 local strategic_campaign = require("lua_modules.strategic_campaign")
-local level_config = require("lua_modules.level_config")
+local campaign_tiers = require("lua_modules.campaign_tiers")
 local classes = require("lua_modules.classes")
 local player_profile = require("lua_modules.player_profile")
 
@@ -24,21 +24,24 @@ local REGION_COLORS = {
 	vmath.vector4(1.0, 0.5, 0.4, 0.7),
 }
 
-local function build_top_bar(self, root, handlers)
-	local top_dim = kit.box(root, "dim", 480, 514, 4000, 54, vmath.vector4(1, 1, 1, 0.65))
+local function build_top_bar(self, handlers)
+	-- anchored to the top edge, or on 4:3 it would float below it (see menu_home)
+	local top = kit.group(nil, 480, 514, 960, 54)
+	gui.set_yanchor(top, gui.ANCHOR_TOP)
+	local top_dim = kit.box(top, "dim", 0, 0, 4000, 54, vmath.vector4(1, 1, 1, 0.65))
 	gui.set_adjust_mode(top_dim, gui.ADJUST_STRETCH)
-	local top_line = kit.box(root, "white", 480, 486, 4000, 2, vmath.vector4(0.95, 0.72, 0.2, 0.55))
+	local top_line = kit.box(top, "white", 0, -28, 4000, 2, vmath.vector4(0.95, 0.72, 0.2, 0.55))
 	gui.set_adjust_mode(top_line, gui.ADJUST_STRETCH)
 	local v = self.view
-	v.title = kit.text(root, "", 18, 514, 24, { font = "title", align = "left", color = kit.C.gold, max_w = 230 })
-	v.sector_count = kit.counter(root, "ic_flag", 330, 514, 120, "0/18")
-	v.turn = kit.text(root, "", 420, 514, 16, { font = "label", align = "left", color = kit.C.muted, max_w = 110 })
-	v.coins = kit.counter(root, "ic_coin", 612, 514, 130, "0")
-	kit.icon_button(self.ui, root, "map_squad", 740, 514, 46, "ic_squad", handlers.squad)
-	kit.icon_button(self.ui, root, "map_arsenal", 794, 514, 46, "ic_arsenal", handlers.arsenal)
-	kit.icon_button(self.ui, root, "map_menu", 930, 514, 46, "ic_home", handlers.menu)
-	v.squad_badge = kit.badge(root, 758, 532)
-	v.arsenal_badge = kit.badge(root, 812, 532)
+	v.title = kit.text(top, "", -462, 0, 24, { font = "title", align = "left", color = kit.C.gold, max_w = 230 })
+	v.sector_count = kit.counter(top, "ic_flag", -150, 0, 120, "0/18")
+	v.turn = kit.text(top, "", -60, 0, 16, { font = "label", align = "left", color = kit.C.muted, max_w = 110 })
+	v.coins = kit.counter(top, "ic_coin", 132, 0, 130, "0")
+	kit.icon_button(self.ui, top, "map_squad", 260, 0, 46, "ic_squad", handlers.squad)
+	kit.icon_button(self.ui, top, "map_arsenal", 314, 0, 46, "ic_arsenal", handlers.arsenal)
+	kit.icon_button(self.ui, top, "map_menu", 450, 0, 46, "ic_home", handlers.menu)
+	v.squad_badge = kit.badge(top, 278, 18)
+	v.arsenal_badge = kit.badge(top, 332, 18)
 end
 
 -- One road per sector connection
@@ -102,20 +105,21 @@ function M.build(self, handlers)
 	for id, s in pairs(territory_map.get_sectors()) do
 		self.view.sectors[id] = build_sector(self, self.view.board, s)
 	end
-	build_top_bar(self, root, handlers)
+	build_top_bar(self, handlers)
 end
 
 -- Sector the enemy fields (first enemy class) for the avatar on the badge
 local function enemy_class(s)
-	local cfg = level_config.get(s.id)
-	return (cfg.enemy_classes and cfg.enemy_classes[1]) or "recruit"
+	return strategic_campaign.build_battle_config(s, "assault").enemy_classes[1] or "recruit"
 end
 
 function M.refresh(self)
 	local v = self.view
 	local secs = territory_map.get_sectors()
 	local stats = territory_map.get_stats()
-	kit.set_text(v.title, i18n.t("ui_campaign"), 230, 24, "title")
+	local tier = campaign_tiers.tier()
+	local title = tier > 0 and string.format(i18n.t("camp_plus_title_fmt"), tier) or i18n.t("ui_campaign")
+	kit.set_text(v.title, title, 230, 24, "title")
 	kit.set_text(v.sector_count.text, stats.blue_count .. "/" .. stats.total_count, 76, 19, "label")
 	kit.set_text(v.turn, string.format(i18n.t("ui_turn_fmt"), strategic_campaign.get_turn()), 110, 16, "label")
 	kit.set_text(v.coins.text, kit.num(player_profile.get_points()), 86, 19, "label")

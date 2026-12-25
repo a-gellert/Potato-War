@@ -19,6 +19,10 @@ components {
   component: "/main/entities/napalm/napalm.factory"
 }
 components {
+  id: "depot_factory"
+  component: "/main/entities/depot/depot.factory"
+}
+components {
   id: "barrel_factory"
   component: "/main/entities/barrel/barrel.factory"
 }

@@ -12,6 +12,9 @@ local weapons = require("lua_modules.weapons")
 local physics_sim = require("lua_modules.physics_sim")
 local level_config = require("lua_modules.level_config")
 local inventory_manager = require("lua_modules.inventory_manager")
+local skills = require("lua_modules.skills")
+local daily_challenge = require("lua_modules.daily_challenge")
+local overtime = require("lua_modules.overtime")
 
 local M = {}
 
@@ -49,12 +52,13 @@ end
 -- wind: share of the real wind the bot accounts for (easy bots ignore it)
 -- weapons: how many of the best-looking weapons get a full ballistic search
 -- targets: how many enemies the search aims at
+-- skill_use: chance to use the class skill when there is a reason to
 -- travel: farthest standing spot (px) the bot considers walking to
 local SKILLS = {
-	easy   = { angle_err = 9.0, power_err = 0.13, zero_in = 0.35, wind = 0.0, weapons = 2, targets = 1, travel = 70,  drown = false },
-	normal = { angle_err = 4.5, power_err = 0.07, zero_in = 0.6,  wind = 0.7, weapons = 3, targets = 2, travel = 130, drown = true },
-	hard   = { angle_err = 1.5, power_err = 0.03, zero_in = 0.9,  wind = 1.0, weapons = 5, targets = 2, travel = 170, drown = true },
-	pvp    = { angle_err = 1.0, power_err = 0.02, zero_in = 1.0,  wind = 1.0, weapons = 6, targets = 3, travel = 170, drown = true },
+	easy   = { angle_err = 9.0, power_err = 0.13, zero_in = 0.35, wind = 0.0, weapons = 2, targets = 1, travel = 70,  drown = false, skill_use = 0.3 },
+	normal = { angle_err = 4.5, power_err = 0.07, zero_in = 0.6,  wind = 0.7, weapons = 3, targets = 2, travel = 130, drown = true, skill_use = 0.6 },
+	hard   = { angle_err = 1.5, power_err = 0.03, zero_in = 0.9,  wind = 1.0, weapons = 5, targets = 2, travel = 170, drown = true, skill_use = 0.8 },
+	pvp    = { angle_err = 1.0, power_err = 0.02, zero_in = 1.0,  wind = 1.0, weapons = 6, targets = 3, travel = 170, drown = true, skill_use = 0.85 },
 }
 
 function M.skill_profile(difficulty, is_pvp)
@@ -435,6 +439,10 @@ local function blast_value(ctx, weapon, x, y, direct, dir_x)
 				dmg, kx, ky = physics_sim.estimate_blast(p.pos.x, p.pos.y, p.mass, x, y,
 					weapon.blast_radius, weapon.blast_force, weapon.max_damage)
 			end
+			dmg = physics_sim.guard_damage(p, dmg)
+			if p.knockback_immune then
+				kx, ky = 0, 0
+			end
 			if dmg > 0 then
 				local lethal = dmg >= p.hp
 				local drown = not lethal and ctx.skill.drown
@@ -563,6 +571,8 @@ end
 local ARC_ANGLES = { 12, 20, 28, 36, 44, 52, 60, 68, 76, 84 }
 
 local function search_weapon(ctx, weapon, target)
+	-- aim with the daily modifier and this turn's skill buffs, as projectile.script applies them
+	weapon = skills.shot_weapon(overtime.tune_weapon(daily_challenge.tune_weapon(weapon)), ctx.bot)
 	local ox, oy = ctx.ox, ctx.oy
 	local tx, ty = target.pos.x, target.pos.y
 	local dx, dy = tx - ox, ty - oy
@@ -755,6 +765,78 @@ function M.plan_airstrike(bot, target, all_potatoes, aim_error)
 end
 
 ------------------------------------------------------------------------------------------
+-- CLASS SKILLS
+------------------------------------------------------------------------------------------
+
+-- When in the turn each skill is considered:
+-- "move": before walking, "aim": standing, before the shot is solved, "shot": the plan is ready
+local SKILL_PHASE = {
+	sprint = "move", rocket_jump = "move", first_aid = "move", biogel_surge = "move",
+	tactical_breach = "aim", trench_dig = "aim", smoke_screen = "aim", iron_bastion = "aim",
+	cluster_trap = "aim", eagle_eye = "aim", siege_stance = "aim",
+	rapid_fire = "shot", carpet_salvo = "shot",
+}
+
+local function near_any(list, bot, range)
+	for _, p in ipairs(list) do
+		if p.is_alive and p ~= bot and dist2(p.pos.x, p.pos.y, bot.pos.x, bot.pos.y) < range * range then
+			return true
+		end
+	end
+	return false
+end
+
+-- plan: the move plan in phase "move", the attack plan in phase "shot"
+function M.wants_skill(bot, all_potatoes, terrain, phase, difficulty, is_pvp, plan)
+	local info = skills.info(bot)
+	if not (info and info.ready and SKILL_PHASE[info.def.id] == phase) then
+		return false
+	end
+	local id = info.def.id
+	local use = M.skill_profile(difficulty, is_pvp).skill_use
+	local enemies = enemies_of(bot, all_potatoes)
+	local hurt = bot.hp < bot.max_hp * 0.6
+	local ailing = bot.statuses and next(bot.statuses) ~= nil
+	local exposed = false
+	for _, e in ipairs(enemies) do
+		exposed = exposed or has_los(terrain, e.pos.x, e.pos.y + EYE, bot.pos.x, bot.pos.y + EYE)
+	end
+
+	local chance = use
+	if id == "first_aid" or id == "biogel_surge" then
+		local needed = false
+		for _, p in ipairs(all_potatoes) do
+			if p.is_alive and p.team == bot.team and not p.is_depot then
+				needed = needed or p.max_hp - p.hp >= 25 or (p.statuses and (p.statuses.burning or p.statuses.poisoned)) ~= nil
+			end
+		end
+		chance = needed and use + 0.2 or 0
+	elseif id == "sprint" then
+		chance = (plan and plan.intent ~= "hold") and use * 0.35 or 0
+	elseif id == "rocket_jump" then
+		local stuck = M.analyze_situation(bot, enemies, terrain).is_pit
+		chance = stuck and use or use * 0.15
+	elseif id == "smoke_screen" then
+		chance = ailing and use + 0.2 or (hurt and use * 0.7 or use * 0.25)
+	elseif id == "tactical_breach" or id == "trench_dig" or id == "iron_bastion" then
+		chance = (hurt or exposed) and use * 0.8 or use * 0.25
+	elseif id == "cluster_trap" then
+		local allies = {}
+		for _, p in ipairs(all_potatoes) do
+			if p.team == bot.team then
+				allies[#allies + 1] = p
+			end
+		end
+		chance = (near_any(enemies, bot, 55) and not near_any(allies, bot, 70)) and use + 0.2 or 0
+	elseif id == "rapid_fire" then
+		chance = (plan and plan.weapon_id == weapons.TYPES.BURST) and use or 0
+	elseif id == "carpet_salvo" then
+		chance = (plan and not plan.melee and (plan.value or 0) > 15) and use or 0
+	end
+	return math.random() < chance
+end
+
+------------------------------------------------------------------------------------------
 -- 4. HUMAN TOUCH
 ------------------------------------------------------------------------------------------
 
@@ -792,7 +874,7 @@ function M.apply_error(bot, plan, difficulty, is_pvp)
 	-- Sum of two uniforms: a cheap bell curve in [-1, 1]
 	local n1 = math.random() + math.random() - 1.0
 	local n2 = math.random() + math.random() - 1.0
-	local w = weapons.get(plan.weapon_id)
+	local w = skills.shot_weapon(weapons.get(plan.weapon_id), bot)
 	if w.fixed_power then
 		power_err = 0 -- guns always fire at full power
 	end

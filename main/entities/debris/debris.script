@@ -4,6 +4,7 @@
 
 local constants = require("lua_modules.constants")
 local terrain_grid = require("lua_modules.terrain_grid")
+local pause = require("lua_modules.pause")
 
 go.property("vx", 0)
 go.property("vy", 0)
@@ -32,6 +33,8 @@ function init(self)
 end
 
 function update(self, dt)
+	dt = pause.step(dt)
+	if not dt then return end -- paused: the pause menu, an ad, the portal or a hidden tab
 	self.age = self.age + dt
 	local t = self.age / self.life
 	if t >= 1 then

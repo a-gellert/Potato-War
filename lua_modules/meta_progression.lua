@@ -33,7 +33,7 @@ M.UPGRADES = {
 		desc_es = "+15..+25 HP a la salud máxima de la patata",
 		desc_tr = "Patatanın maksimum sağlığına +15..+25 HP",
 		icon = "ic_heart",
-		costs = { 250, 1000, 2100, 5000, 9700 },
+		costs = { 250, 900, 1800, 4000, 7500 },
 		bonuses = { 15, 30, 50, 75, 100 }, -- Cumulative bonus HP added to constants.PLAYER_HP
 	},
 	[M.UPGRADE_STARTING_WEAPON] = {
@@ -52,7 +52,7 @@ M.UPGRADES = {
 		desc_es = "Armas y munición extra al inicio de cada batalla",
 		desc_tr = "Her savaşın başında bonus silah ve mühimmat",
 		icon = "ic_ammo",
-		costs = { 1000, 2200, 3400, 7000, 12000 },
+		costs = { 1000, 2000, 3200, 5500, 9000 },
 		descriptions = {
 			ru = {
 				[0] = "Только Граната (Базовый)",
@@ -120,8 +120,8 @@ M.UPGRADES = {
 		desc_es = "Restaura % de HP tras cada ronda/disparo",
 		desc_tr = "Her tur/atıştan sonra HP'nin bir yüzdesini yeniler",
 		icon = "ic_damage",
-		costs = { 500, 1000, 2000, 5500, 13000 },
-		regen_percents = { 5, 10, 15, 20, 25 }, -- % of max HP regenerated per round
+		costs = { 500, 1000, 2000, 4200, 8500 },
+		regen_percents = { 4, 6, 8, 10, 12 }, -- % of max HP the active fighter regains at the start of its turn
 	}
 }
 
@@ -146,18 +146,23 @@ function M.get_player_max_hp()
 	return constants.PLAYER_HP + M.get_max_hp_bonus()
 end
 
--- Localized description of the upgrade's current level (starting arsenal changes per level)
-function M.get_level_description(upgrade_id)
+-- What a level of the upgrade gives, in numbers (the current level when `level` is nil)
+function M.get_level_description(upgrade_id, level)
 	local upg = M.UPGRADES[upgrade_id]
 	if not upg then
 		return ""
 	end
+	level = level or M.get_level(upgrade_id)
 	if upg.descriptions then
 		local entries = upg.descriptions[i18n.current_lang] or upg.descriptions.en
-		local text = entries and entries[M.get_level(upgrade_id)]
+		local text = entries and entries[level]
 		if text then
 			return text
 		end
+	elseif upg.bonuses then
+		return i18n.t("flow_upg_hp", upg.bonuses[level] or 0)
+	elseif upg.regen_percents then
+		return i18n.t("flow_upg_regen", upg.regen_percents[level] or 0)
 	end
 	return i18n.field(upg, "desc")
 end

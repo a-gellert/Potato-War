@@ -4,12 +4,12 @@
 local M = {}
 
 local sound_manager = require("lua_modules.sound_manager")
-local sdk = require("main.sdk")
+local pause = require("lua_modules.pause")
 
 -- True while the portal/platform paused the game (or an ad is on screen). The overlay is not
 -- part of this game and the GUI loop keeps running, so its buttons must stop reacting to input.
 function M.is_input_blocked()
-	return sdk.is_platform_paused() == true
+	return pause.is_platform()
 end
 
 local function is_node_effectively_enabled(node)
@@ -97,6 +97,7 @@ function M.create(script_instance)
 		pointer_x = 0,
 		pointer_y = 0,
 		multi_touches = {},
+		touch_serials = {}, -- pause.serial() at the press of each finger
 		last_multitouch_frame = -1,
 		frame_counter = 0,
 	}
@@ -173,6 +174,17 @@ function M.create(script_instance)
 		end
 	end
 
+	-- Under a modal backdrop (the pause menu dim) walk/jump must not react. Hold buttons are
+	-- checked before the ordinary ones, so the backdrop entry alone does not stop them
+	local function picks_hold(self, hb, x, y)
+		for _, b in ipairs(self.buttons) do
+			if b.blocker and is_node_effectively_enabled(b.node) and gui.pick_node(b.node, x, y) then
+				return false
+			end
+		end
+		return pick_node_with_slop(hb.node, x, y, hb.slop)
+	end
+
 	local function evaluate_hold_buttons(self)
 		local has_multitouch = (self.frame_counter - self.last_multitouch_frame) <= 2
 		for _, hb in ipairs(self.hold_buttons) do
@@ -180,13 +192,13 @@ function M.create(script_instance)
 			if is_node_effectively_enabled(hb.node) then
 				if has_multitouch then
 					for _, pt in pairs(self.multi_touches) do
-						if pick_node_with_slop(hb.node, pt.x, pt.y, hb.slop) then
+						if picks_hold(self, hb, pt.x, pt.y) then
 							now_held = true
 							break
 						end
 					end
 				elseif self.pointer_down then
-					if pick_node_with_slop(hb.node, self.pointer_x, self.pointer_y, hb.slop) then
+					if picks_hold(self, hb, self.pointer_x, self.pointer_y) then
 						now_held = true
 					end
 				end
@@ -220,12 +232,16 @@ function M.create(script_instance)
 			local new_touches = {}
 
 			for _, t in ipairs(action.touch) do
+				if t.pressed then
+					self.touch_serials[t.id] = pause.serial()
+				end
+				local interrupted = t.released and self.touch_serials[t.id] ~= nil and self.touch_serials[t.id] ~= pause.serial()
 				if not t.released then
 					new_touches[t.id] = { x = t.x, y = t.y, pressed = t.pressed }
 				end
 
 				for _, hb in ipairs(self.hold_buttons) do
-					if pick_node_with_slop(hb.node, t.x, t.y, hb.slop) then
+					if picks_hold(self, hb, t.x, t.y) then
 						any_on_ui = true
 					end
 				end
@@ -233,7 +249,7 @@ function M.create(script_instance)
 					local btn = self.buttons[i]
 					if pick_node_with_slop(btn.node, t.x, t.y, btn.slop) then
 						any_on_ui = true
-						if not btn.blocker and ((t.pressed and btn.instant) or (t.released and not btn.instant)) then
+						if not btn.blocker and ((t.pressed and btn.instant) or (t.released and not btn.instant and not interrupted)) then
 							animate_button_click(btn.node)
 							btn.callback()
 						end
@@ -258,10 +274,11 @@ function M.create(script_instance)
 				self.pointer_y = action.y
 				self.active_btn = nil
 				self.captured_touch = false
+				self.press_serial = pause.serial()
 
 				-- Check hold buttons first
 				for _, hb in ipairs(self.hold_buttons) do
-					if pick_node_with_slop(hb.node, action.x, action.y, hb.slop) then
+					if picks_hold(self, hb, action.x, action.y) then
 						self.captured_touch = true
 					end
 				end
@@ -304,8 +321,9 @@ function M.create(script_instance)
 
 				if btn then
 					animate_button_press(btn.node, false)
+					-- A press interrupted by a pause or a hidden tab must not fire on release.
 					-- Generous release slop (24px) so slight thumb roll on mobile still triggers the button
-					if pick_node_with_slop(btn.node, action.x, action.y, 24) then
+					if self.press_serial == pause.serial() and pick_node_with_slop(btn.node, action.x, action.y, 24) then
 						animate_button_click(btn.node)
 						btn.callback()
 					end

@@ -9,10 +9,14 @@ local game_state = require("lua_modules.game_state")
 local i18n = require("lua_modules.i18n")
 local camera_controller = require("lua_modules.camera_controller")
 local tutorial = require("lua_modules.tutorial")
+local weapons = require("lua_modules.weapons")
+local physics_sim = require("lua_modules.physics_sim")
+local match_spawner = require("lua_modules.match_spawner")
 
 local M = {}
 
 local HAND_CYCLE = 2.40
+local WASD_SCALE = 0.75
 local COLOR_TAP = vmath.vector4(1.0, 0.4, 0.2, 1.0)
 local COLOR_DEFAULT = vmath.vector4(1.0, 0.90, 0.25, 1.0)
 
@@ -167,7 +171,7 @@ local function fit_hint_text(text_node, text, min_panel_w, max_panel_w)
 	return panel_w
 end
 
-local function set_hint_card(title, text, color, is_touch_screen, stage, anim_timer)
+local function set_hint_card(title, text, color, is_touch_screen, stage, anim_timer, keys_text)
 	local ok, err = pcall(function()
 		local panel = gui.get_node("tutorial_hint_panel")
 		local title_node = gui.get_node("tutorial_hint_title")
@@ -177,6 +181,7 @@ local function set_hint_card(title, text, color, is_touch_screen, stage, anim_ti
 		gui.set_text(title_node, title or "")
 		gui.set_color(title_node, color or COLOR_DEFAULT)
 
+		gui.set_scale(gui.get_node("tutorial_wasd"), vmath.vector3(WASD_SCALE, WASD_SCALE, 1))
 		local pulse = 1.0 + 0.06 * math.sin(anim_timer * 6.0)
 		local bounce = math.sin(anim_timer * 7.5) * 4.5
 
@@ -190,7 +195,7 @@ local function set_hint_card(title, text, color, is_touch_screen, stage, anim_ti
 			end)
 			local panel_w = fit_hint_text(text_node, text, 300, 720)
 			gui.set_size(panel, vmath.vector3(panel_w, 50, 0))
-			gui.set_position(panel, vmath.vector3(480, 435, 0))
+			gui.set_position(panel, vmath.vector3(480, 430, 0))
 			gui.set_position(title_node, vmath.vector3(0, 10, 0.1))
 			gui.set_enabled(text_node, true)
 			gui.set_position(text_node, vmath.vector3(0, -10, 0.1))
@@ -200,7 +205,7 @@ local function set_hint_card(title, text, color, is_touch_screen, stage, anim_ti
 			pcall(gui.set_enabled, gui.get_node("tutorial_wasd"), false)
 			local panel_w = fit_hint_text(text_node, text, 340, 760)
 			gui.set_size(panel, vmath.vector3(panel_w, 58, 0))
-			gui.set_position(panel, vmath.vector3(480, 430, 0))
+			gui.set_position(panel, vmath.vector3(480, 427, 0))
 			gui.set_position(title_node, vmath.vector3(0, 11, 0.1))
 			gui.set_enabled(text_node, true)
 			gui.set_position(text_node, vmath.vector3(0, -11, 0.1))
@@ -215,10 +220,15 @@ local function set_hint_card(title, text, color, is_touch_screen, stage, anim_ti
 			end)
 
 			if stage == "move" or stage == "jump" then
-				gui.set_size(panel, vmath.vector3(180, 140, 0))
+				-- Words above the keys. Compact: the fighter and the name tag stay visible below
+				local panel_w = fit_hint_text(text_node, keys_text or text, 250, 420)
+				gui.set_size(panel, vmath.vector3(panel_w, 128, 0))
 				gui.set_position(panel, vmath.vector3(480, 390, 0))
-				gui.set_position(title_node, vmath.vector3(0, 53, 0.1))
-				gui.set_enabled(text_node, false)
+				gui.set_position(title_node, vmath.vector3(0, 47, 0.1))
+				gui.set_enabled(text_node, true)
+				gui.set_position(text_node, vmath.vector3(0, 26, 0.1))
+				gui.set_color(text_node, vmath.vector4(0.88, 0.92, 0.98, 1.0))
+				gui.set_position(gui.get_node("tutorial_wasd"), vmath.vector3(0, -25, 0))
 				update_wasd_keys(stage, pulse)
 			else
 				pcall(gui.set_enabled, gui.get_node("tutorial_wasd"), false)
@@ -251,6 +261,27 @@ local function hide_hand()
 	end)
 end
 
+-- GUI offset of the drag that launches at speed v0 in the direction (cx, cy). The same maths as
+-- aim_guide.script; input is stretched per axis on non-16:9 windows while the GUI is not
+local function drag_for(v0, cx, cy, is_slingshot)
+	local bazooka = weapons.get("bazooka")
+	local sens = match_spawner.is_mobile_platform()
+		and (constants.AIM_SENSITIVITY_TOUCH or 0.75)
+		or (constants.AIM_SENSITIVITY_MOUSE or 0.75)
+	local len = v0 / (physics_sim.LAUNCH_BOOST * bazooka.power_scale * sens)
+	len = math.max(50, math.min(200, len))
+	if is_slingshot then
+		len = -len
+	end
+	local w, h = window.get_size()
+	local kx, ky = 1, 1
+	if w > 0 and h > 0 then
+		local fit = math.min(w / constants.SCREEN_WIDTH, h / constants.SCREEN_HEIGHT)
+		kx, ky = fit * constants.SCREEN_WIDTH / w, fit * constants.SCREEN_HEIGHT / h
+	end
+	return len * cx / kx, len * cy / ky
+end
+
 -- Clear drag animation: finger presses down firmly on potato, pulls back/up,
 -- stretching tension dots and simultaneously visualizing the ballistic trajectory arc!
 local function update_hand(self, dt)
@@ -272,6 +303,8 @@ local function update_hand(self, dt)
 
 	-- Ideal velocity calculation so the preview trajectory arches right to the enemy
 	local dx = target and (target.pos.x - p.pos.x) or 340
+	local dir = (dx >= 0) and 1 or -1
+	dx = dx * dir
 	local dy = target and ((target.pos.y + 8) - (p.pos.y + 8)) or 0
 	local theta = math.rad(48)
 	local cos_t = math.cos(theta)
@@ -283,7 +316,7 @@ local function update_hand(self, dt)
 		ideal_v0 = math.sqrt((g * dx * dx) / denom)
 	end
 	ideal_v0 = math.max(140, math.min(ideal_v0, 420))
-	local ideal_vx = ideal_v0 * cos_t
+	local ideal_vx = ideal_v0 * cos_t * dir
 	local ideal_vy = ideal_v0 * math.sin(theta)
 
 	local cycle = self.tutorial_hand_timer % HAND_CYCLE
@@ -302,9 +335,10 @@ local function update_hand(self, dt)
 	local ripple_scale = 0.4
 	local dots_alpha = 0
 
-	local max_drag = 82
-	local pull_dir_x = is_slingshot and -0.85 or 0.85
-	local pull_dir_y = is_slingshot and -0.52 or 0.52
+	local drag_x, drag_y = drag_for(ideal_v0, dir * cos_t, math.sin(theta), is_slingshot)
+	local max_drag = math.sqrt(drag_x * drag_x + drag_y * drag_y)
+	local pull_dir_x = drag_x / max_drag
+	local pull_dir_y = drag_y / max_drag
 
 	if cycle < 0.35 then
 		-- Phase 1: Hand moves in and presses down (touch contact)
@@ -451,7 +485,7 @@ function M.update(self, dt)
 			set_hint_card(i18n.t("aim_title") or "ATTACK", tap_text(is_slingshot), COLOR_TAP, self.is_touch_screen, nil, self.tut_anim_timer)
 		else
 			local info = tutorial.get_step_info(is_slingshot)
-			set_hint_card(info.title, info.text, info.color, self.is_touch_screen, info.stage, self.tut_anim_timer)
+			set_hint_card(info.title, info.text, info.color, self.is_touch_screen, info.stage, self.tut_anim_timer, info.keys_text)
 		end
 		if tutorial.wants_hand() and not game_state.is_aiming then
 			update_hand(self, dt)

@@ -7,9 +7,11 @@ local i18n = require("lua_modules.i18n")
 local territory_map = require("lua_modules.territory_map")
 local strategic_campaign = require("lua_modules.strategic_campaign")
 local level_config = require("lua_modules.level_config")
+local campaign_tiers = require("lua_modules.campaign_tiers")
 local classes = require("lua_modules.classes")
 local player_profile = require("lua_modules.player_profile")
 local camp_data = require("gui.campaign_map.camp_data")
+local objectives = require("lua_modules.objectives")
 
 local M = {}
 
@@ -49,8 +51,9 @@ function M.build(self, handlers)
 		weapons = row(p, 8, "ic_arsenal", "ui_weapons"),
 		defense = row(p, -20, "ic_star", "ui_defense"),
 		income = row(p, -48, "ic_coin", "ui_income"),
+		objective = row(p, -72, "ic_flag", "objective"),
 	}
-	ins.terrain = kit.text(p, "", 0, -78, 13, { font = "label", color = kit.C.muted, max_w = W - 30 })
+	ins.terrain = kit.text(p, "", 0, -92, 13, { font = "label", color = kit.C.muted, max_w = W - 30 })
 
 	ins.fortify = kit.button(self.ui, p, "insp_fortify", 0, -122, W - 40, 50, { style = "steel", icon = "ic_coin", icon_size = 26, label = "", px = 17, on_click = handlers.fortify })
 	ins.note = kit.text(p, "", 0, -122, 13, { font = "label", color = kit.C.muted, width = W - 40 })
@@ -70,6 +73,8 @@ function M.refresh(self)
 	local ours = s.owner == "blue"
 	local can_attack = territory_map.can_attack(s.id)
 	local cfg = level_config.get(s.id)
+	-- Enemies and arena come from the setup the battle will be started with (Campaign+ tier included)
+	local setup = strategic_campaign.build_battle_config(s)
 
 	kit.set_text(ins.title, string.format("%02d  ", s.id) .. i18n.field(s, "name"), W - 30, 18, "title")
 	local region = territory_map.REGIONS[s.region]
@@ -87,35 +92,49 @@ function M.refresh(self)
 	gui.set_color(ins.status, color)
 
 	-- Enemies: the sector garrison, or the counter-attack force when defending
-	local enemy_classes = (not ours and cfg.enemy_classes) or nil
+	local enemy_classes = objectives.force(setup)
 	local show_enemies = (not ours) or s.under_attack
 	gui.set_enabled(ins.enemies_label, show_enemies)
 	kit.set_text(ins.enemies_label, i18n.t("ui_enemies"), 200, 14, "label")
 	for k, node in ipairs(ins.enemies) do
-		local cid = enemy_classes and enemy_classes[k]
-		local visible = show_enemies and ((enemy_classes and cid ~= nil) or (not enemy_classes and k <= 2))
+		local cid = enemy_classes[k]
+		local visible = show_enemies and cid ~= nil
 		gui.set_enabled(node, visible)
 		if ins.enemy_emotions and ins.enemy_emotions[k] then
 			gui.set_enabled(ins.enemy_emotions[k], visible)
 		end
 		if visible then
-			kit.set_icon(node, classes.sprite_of(cid or "recruit"), 44, 46, "game")
+			kit.set_icon(node, classes.sprite_of(cid), 44, 46, "game")
 		end
 	end
 
-	local skill = level_config.normalize_skill(cfg.enemy_skill)
+	local skill = setup.enemy_skill
 	local r = ins.rows
 	kit.set_text(r.difficulty.label, i18n.t("ui_difficulty"), 110, 14, "label")
 	kit.set_text(r.difficulty.value, i18n.t("ui_difficulty_" .. skill), 120, 15, "label")
 	gui.set_color(r.difficulty.value, DIFFICULTY_COLORS[skill] or kit.C.white)
 	kit.set_text(r.weapons.label, i18n.t("ui_enemy_weapons"), 110, 14, "label")
-	kit.set_text(r.weapons.value, string.format(i18n.t("ui_level_fmt"), 1 + math.floor((s.id - 1) / 6)), 120, 15, "label")
+	local weapons_text = string.format(i18n.t("ui_level_fmt"), setup.enemy_weapon_level)
+	local damage = objectives.enemy_damage(setup)
+	if show_enemies and damage > 1 then -- their shots hit harder than the weapon level says
+		weapons_text = string.format("%s +%d%%", weapons_text, math.floor((damage - 1) * 100 + 0.5))
+	end
+	kit.set_text(r.weapons.value, weapons_text, 120, 15, "label")
 	kit.set_text(r.defense.label, i18n.t("ui_defense"), 110, 14, "label")
 	kit.set_text(r.defense.value, camp_data.get_defense_name(s.defense_level or 1), 120, 15, "label")
 	kit.set_text(r.income.label, i18n.t("ui_income"), 110, 14, "label")
-	kit.set_text(r.income.value, string.format(i18n.t("ui_income_fmt"), s.income or 25), 120, 15, "label")
+	kit.set_text(r.income.value, string.format(i18n.t("ui_income_fmt"), campaign_tiers.income(s.income or 25)), 120, 15, "label")
 	gui.set_color(r.income.value, kit.C.gold)
-	kit.set_text(ins.terrain, camp_data.get_terrain_display_name(s.terrain_preset), W - 30, 13, "label")
+	kit.set_text(ins.terrain, camp_data.get_terrain_display_name(setup.terrain_preset), W - 30, 13, "label")
+
+	-- What the battle asks for: an assault on their sector or the defence of ours
+	local fight = (not ours and "assault") or (s.under_attack and "defense") or nil
+	local goal, value = objectives.label(s.id, fight or "assault")
+	if not fight then
+		value = "-" -- our own quiet sector
+	end
+	kit.set_text(r.objective.label, goal, 110, 14, "label")
+	kit.set_text(r.objective.value, value, 120, 15, "label")
 
 	-- Fortify own sectors with coins
 	local fort_cost = territory_map.get_fortify_cost(s.id)

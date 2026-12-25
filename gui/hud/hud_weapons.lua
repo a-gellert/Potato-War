@@ -6,6 +6,7 @@ local weapons = require("lua_modules.weapons")
 local game_state = require("lua_modules.game_state")
 local i18n = require("lua_modules.i18n")
 local ui_manager = require("lua_modules.ui_manager")
+local hud_inventory = require("gui.hud.hud_inventory")
 
 local M = {}
 
@@ -48,14 +49,8 @@ function M.update_selection(self, selected_weapon_id)
 end
 
 function M.update_inventory(self)
-	local def_color = vmath.vector4(0.18, 0.23, 0.30, 0.95) -- Available
-	local dimmed_bg = vmath.vector4(0.06, 0.08, 0.10, 0.40) -- Darkened cell when ammo = 0
-	local dimmed_icon = vmath.vector4(0.20, 0.20, 0.20, 0.25)
-	local dimmed_txt = vmath.vector4(0.35, 0.35, 0.35, 0.40)
-
 	pcall(function()
-		gui.set_text(gui.get_node("inventory_title"), i18n.t("inventory_title"))
-		gui.set_text(gui.get_node("inventory_sub"), i18n.t("inventory_sub"))
+		hud_inventory.titles()
 		gui.set_text(gui.get_node("txt_inventory"), i18n.t("btn_inventory"))
 	end)
 
@@ -63,38 +58,9 @@ function M.update_inventory(self)
 		local ok, err = pcall(function()
 			local w = weapons.PLAYER_LIST[i]
 			if not w then return end
-
-			local slot_node = gui.get_node("inv_slot_" .. i)
-			local icon_node = gui.get_node("inv_icon_" .. i)
-			local name_node = gui.get_node("inv_name_" .. i)
-			local count_node = gui.get_node("inv_ammo_" .. i)
-
-			ui_manager.fit_icon(icon_node, hash(w.icon or w.projectile_sprite or "circle"))
-
-			gui.set_text(name_node, i18n.field(w, "name"))
-
-			local ammo = game_state.get_ammo(w.id)
-			local is_selected = (game_state.selected_weapon_id == w.id)
-
-			if w.id == "grenade" or ammo > 0 then
-				if w.id == "grenade" then
-					gui.set_text(count_node, i18n.t("ammo_inf"))
-					gui.set_color(count_node, GOLD)
-				else
-					gui.set_text(count_node, "x" .. ammo)
-					gui.set_color(count_node, WHITE)
-				end
-				gui.set_color(slot_node, is_selected and GOLD or def_color)
-				gui.set_color(icon_node, WHITE)
-				gui.set_color(name_node, WHITE)
-			else
-				-- 0 ammo: Darken the cell, icon, and labels
-				gui.set_text(count_node, "0")
-				gui.set_color(count_node, dimmed_txt)
-				gui.set_color(slot_node, dimmed_bg)
-				gui.set_color(icon_node, dimmed_icon)
-				gui.set_color(name_node, dimmed_txt)
-			end
+			-- The grenade never runs out
+			local ammo = (w.id == "grenade") and -1 or math.max(0, game_state.get_ammo(w.id))
+			hud_inventory.paint(self, i, w, ammo, game_state.selected_weapon_id == w.id)
 		end)
 		if not ok then
 			constants.log(">>> ERROR IN update_inventory slot " .. i .. ":", err)
@@ -113,6 +79,7 @@ function M.toggle_inventory(self, force_state)
 	end)
 	if self.is_inventory_open then
 		M.update_inventory(self)
+		pcall(hud_inventory.pop)
 	end
 end
 

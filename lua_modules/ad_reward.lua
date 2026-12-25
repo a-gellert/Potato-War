@@ -9,7 +9,8 @@
 --                       in whatever script it answers from, so a watched ad is never lost.
 --   present()/failed()  draw the result. Queued with gui_queue for the GUI that asked and run from
 --                       its own update() (gui_queue.flush) once the ad has left the screen, so the
---                       pop-in and the coin sound are seen and heard.
+--                       pop-in and the coin sound are seen and heard. failed(skipped): skipped is
+--                       true when the player closed the ad early (M.fail_text picks the words).
 --
 --   ad_reward.show(self, "loot_double", { grant = fn, present = fn, failed = fn })
 --
@@ -19,6 +20,7 @@
 
 local gui_queue = require("lua_modules.gui_queue")
 local game_state = require("lua_modules.game_state")
+local i18n = require("lua_modules.i18n")
 local sdk = require("main.sdk")
 
 local M = {}
@@ -46,15 +48,17 @@ local function answer(req, success)
 	if req.state == "done" then
 		return
 	end
-	local timed_out = (req.state == "timed_out")
-	req.state = "done"
+	-- "failed" can still turn into a reward: the SDK gives up on an ad that takes long to open
+	local timed_out = (req.state == "timed_out" or req.state == "failed")
+	req.state = success and "done" or "failed"
 	if live[req.key] == req then
 		live[req.key] = nil
 	end
 	if not success then
 		log(req.key, "- no reward")
 		if not timed_out then
-			post(req, req.h.failed)
+			local failed, skipped = req.h.failed, sdk.reward_skipped == true
+			post(req, failed and function() failed(skipped) end)
 		end
 		return
 	end
@@ -66,6 +70,11 @@ local function answer(req, success)
 	end
 	log(req.key, "- reward granted")
 	post(req, req.h.present)
+end
+
+-- What to tell the player: the ad was closed early, or there is none
+function M.fail_text(skipped, key)
+	return i18n.t(skipped and "flow_ad_skipped" or key or "ui_ad_none")
 end
 
 -- owner: the GUI script's self. key: names the offer. handlers: grant, present, failed (optional).

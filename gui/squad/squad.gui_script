@@ -118,7 +118,10 @@ local function build(self)
 	for i = 1, MAX_OPTIONS do
 		self.options[i] = build_option(self, p, i)
 	end
-	win.status = kit.text(p, "", -150, -196, 15, { font = "label", width = 520, color = kit.C.muted })
+	-- Skill of the selected fighter or promotion option (stars buy it), then the class text / hint
+	win.skill_title = kit.text(p, "", -150, -164, 15, { font = "label", color = kit.C.gold })
+	win.skill_desc = kit.text(p, "", -150, -188, 14, { font = "label" })
+	win.status = kit.text(p, "", -150, -218, 13, { font = "label", color = kit.C.muted })
 	win.promote = kit.button(self.ui, p, "squad_promote", 300, -196, 250, 56, { style = "gold", icon = "ic_up", icon_size = 32, label = "", px = 20, on_click = function()
 		promote(self)
 	end })
@@ -264,7 +267,13 @@ function refresh(self)
 	else
 		status = i18n.field(chosen.class, "desc")
 	end
+	local skill = (chosen and chosen.class or c).active_skill
+	-- with no specialisation picked this is the skill the fighter has now
+	kit.set_text(win.skill_title, i18n.t(chosen and "skill_squad_fmt" or "flow_skill_current", i18n.field(skill, "name"), skill.cooldown_turns), 540, 15, "label")
+	gui.set_text(win.skill_desc, i18n.field(skill, "desc"))
+	kit.fit_block(win.skill_desc, 540, 34, 14, "label")
 	gui.set_text(win.status, self.status_override or status)
+	kit.fit_block(win.status, 540, 30, 13, "label")
 	gui.set_color(win.status, self.status_override and kit.C.red or (chosen and not chosen.rank_ok and kit.C.red or kit.C.muted))
 	self.status_override = nil
 	gui.set_enabled(win.promote.node, chosen ~= nil)

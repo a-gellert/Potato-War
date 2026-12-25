@@ -1,5 +1,5 @@
 -- gui/main_menu/menu_lobby.lua
--- Quick-battle lobby: fighters per team, opponent, team hats, location and terrain, start.
+-- Custom battle lobby (the one-tap quick battle skips it, see lua_modules/quick_play.lua): fighters per team, opponent, team hats, location and terrain, start.
 -- Opponent can be a bot, a friend on the same phone (hot-seat) or a friend over Bluetooth.
 
 local kit = require("lua_modules.ui_kit")
@@ -170,7 +170,7 @@ end
 
 function M.refresh(self)
 	local win, l = self.lobby_ui, self.lobby
-	kit.set_text(win.title, i18n.t("ui_lobby_title"), 460, 26, "title")
+	kit.set_text(win.title, i18n.t("quick_custom"), 460, 26, "title")
 	local keys = { "ui_lobby_count", "ui_lobby_opponent", "ui_lobby_blue_hat", "ui_lobby_red_hat", "ui_lobby_biome", "ui_lobby_relief" }
 	for i, key in ipairs(keys) do
 		kit.set_text(win.labels[i], i18n.t(key), 200, 19, "label")

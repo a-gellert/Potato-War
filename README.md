@@ -16,8 +16,12 @@ terrain and knock the enemy team into the water, lava or a bottomless pit.
 - 16 carried weapons plus internal shells: grenade, bazooka, shotgun, sniper, knife, molotov,
   pepper, garlic, drill, beetle, dynamite, cluster, homing, holy grenade, airstrike and more.
 - Elemental statuses (burning, poison, glue, concussion) and combo reactions.
-- 12 potato classes with specialisations and active skills.
-- Strategic campaign: 18 sectors across 4 regions, income, fortifications, counter-attacks.
+- 12 potato classes with specialisations and active skills (button in battle or `E`; bots use them too).
+- Strategic campaign: 18 sectors across 4 regions, income, fortifications, counter-attacks. Sector
+  objectives: eliminate, survive, turn limit, destroy the depot, region bosses; bonus cards before battles.
+- Campaign+: every won campaign restarts with tougher enemies, new arenas and better rewards.
+- One-tap quick battle: your squad, a random arena and a difficulty that follows the player; "Custom battle"
+  keeps the full setup. Daily challenge: one seeded battle a day with a modifier and a win streak.
 - Meta progression: weapon levels and blueprints, squad XP/ranks/promotions, commander level,
   permanent upgrades (max HP, starting arsenal, round regeneration), hats and supply crates.
 - Bot AI with four personalities and four difficulty profiles.
@@ -46,9 +50,12 @@ terrain and knock the enemy team into the water, lava or a bottomless pit.
 | Jump | `W`, `↑` or `Space` | jump button |
 | Aim / shoot | hold and drag, release | drag and release |
 | Select weapon | `1`–`5` (outside PvP) or `Q` inventory | weapon bar / inventory |
+| Class skill | `E` or the skill button | skill button |
 | Pause / menu | pause button | pause button |
+| Close a window | `Esc` | Android Back |
 
 Test builds only (editor or `potato_war.cheats = 1`): `F9` fills the arsenal, `F10` wins the battle.
+Debug-build options for smoke runs are listed in `docs/ARCHITECTURE.md` (section 6).
 
 ## Repository layout
 
@@ -124,6 +131,9 @@ The bootstrap chain is `game.project` → `/main/main.collection` → `/main/mai
 
 ## Checks
 
+- `luajit tools/test_<name>.lua`: unit tests without the engine: `ad_reward`, `campaign_plus`, `objectives`,
+  `overtime`, `pause`, `quick_play`, `requires` (circular requires, which bob rejects), `skills`. `luajit tools/sim_economy.lua` simulates coins and purchases per battle,
+  `sh tools/sim_battles.sh` win rates and battle length per sector.
 - `luajit tools/test_ad_reward.lua`: unit test of the rewarded-ad flow (`lua_modules/ad_reward.lua`,
   `lua_modules/gui_queue.lua`) for every answer order the portals produce.
 - `node tools/web_smoke.js <bundle_dir> <out_dir> --steps=...`: headless browser run of an HTML5
@@ -141,7 +151,7 @@ terrain and combat pipelines, progression/economy data flow and extension recipe
 - There is no online multiplayer; the lobby's "human" opponent is local hot-seat play.
 - The optional `main/adjust.lua` and `main/facebook.lua` wrappers are not present; the SDK layer
   silently falls back to no-op stubs for them.
-- Most content is data-driven; automated checks cover the rewarded-ad flow only (see Checks).
+- Most content is data-driven; automated checks cover the logic modules listed in Checks, not the GUI.
   `scratch/` contains ad-hoc Lua/JS simulations and asset generators.
 - The project does not currently ship a license file. Check the repository owner before reusing
   assets or code.

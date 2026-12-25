@@ -94,9 +94,16 @@ M.last_interstitial_time = os.time()  -- timestamp of last interstitial shown (o
 M.has_poki = false
 M.has_playgama = false
 M.match_count = 0
+M.interrupts = 0 -- grows each time the screen is taken away; see interrupt_count()
 
 -- Minimum seconds between interstitial ads (120 seconds)
 local AD_COOLDOWN = 120
+-- Debug builds only: lets tools/web_smoke.js reach an interstitial without waiting two minutes
+if sys.get_engine_info().is_debug then
+	AD_COOLDOWN = sys.get_config_int("potato_war.ad_cooldown", AD_COOLDOWN)
+end
+-- Seconds a requested rewarded ad may stay "loading" before the request is dropped
+local REWARD_OPEN_WAIT = 20
 local resume_gameplay_after_ad = false
 
 -- Bridge reference (Playgama)
@@ -190,6 +197,7 @@ end
 -- AUDIO / GAMEPLAY PAUSE HELPERS
 ----------------------------------------------------------
 local function pause_audio()
+	M.interrupts = M.interrupts + 1
 	log("🔇 Pausing/muting game audio")
 
 	-- 1. Defold Sound Groups Gain (master, music, sfx)
@@ -299,9 +307,10 @@ local function resume_audio()
 	end
 end
 
+-- Callers set M.platform_paused / M.tab_hidden themselves: the two are separate signals, and writing
+-- one from here made the sync timer flip them every tick while the tab was hidden
 local function pause_gameplay()
 	log("⏸️ Pausing gameplay (loop & audio)")
-	M.platform_paused = true
 	pause_audio()
 	-- Playgama reports the ad as a platform pause for the ad's whole lifetime. Freezing the
 	-- engine loop there also freezes the Lua reward timer and the GUI redraw, so the shop only
@@ -333,7 +342,6 @@ end
 
 local function resume_gameplay()
 	log("▶️ Resuming gameplay (loop & audio)")
-	M.platform_paused = false
 	if html5 and html5.run then
 		pcall(html5.run, [[
 			(function() {
@@ -363,6 +371,17 @@ function M.is_platform_audio_enabled()
 	return M.platform_audio_enabled
 end
 
+-- Ads, portal pauses and hidden tabs seen so far (the page also counts lost focus). Compared by
+-- lua_modules/pause.lua: an interruption can start and end between two frames
+function M.interrupt_count()
+	local page = 0
+	if html5 and html5.run then
+		local ok, n = pcall(html5.run, "window._sdkInterrupts || 0")
+		if ok then page = tonumber(n) or 0 end
+	end
+	return M.interrupts + page
+end
+
 ----------------------------------------------------------
 -- PLAYGAMA BRIDGE SETUP & AD/PLATFORM LISTENERS
 ----------------------------------------------------------
@@ -381,14 +400,19 @@ local function setup_playgama_listeners()
 					end
 				elseif state == "closed" or state == "failed" then
 					M.ad_showing = false
-					M.ad_requested = false
 					clear_js_ad_requested()
 					resume_audio()
 					if resume_gameplay_after_ad then
 						resume_gameplay_after_ad = false
 						M.gameplay_start()
 					end
-					if current_interstitial_cb then
+					-- This listener belongs to main.script. The caller's callback (leave the results
+					-- screen or the battle) has to run in the script that asked, or its "." and gui.*
+					-- point at main: on the web commercial_break's poll timer runs it, and ad_requested
+					-- stays up for that one tick so nothing can be clicked in between
+					local polled = html5 and html5.run and current_interstitial_cb ~= nil
+					M.ad_requested = polled == true
+					if not polled and current_interstitial_cb then
 						local cb = current_interstitial_cb
 						current_interstitial_cb = nil
 						cb()
@@ -482,7 +506,7 @@ local function setup_playgama_listeners()
 
 					if state == "failed" then
 						local pid = M.get_platform_id()
-						if pid == "mock" then
+						if pid == "mock" and sys.get_engine_info().is_debug then
 							log("🧪 Mock platform detected on localhost/preview: auto-completing rewarded ad for developer testing!")
 							reward_granted = true
 							if current_reward_cb then
@@ -525,6 +549,7 @@ local function setup_playgama_listeners()
 					if current_reward_close_cb then
 						local cb = current_reward_close_cb
 						current_reward_close_cb = nil
+						M.reward_skipped = state == "closed" and not earned
 						local ok_close, close_err = pcall(cb, earned)
 						if not ok_close then
 							log("⚠️ Error executing rewarded close callback:", close_err)
@@ -888,8 +913,13 @@ local function setup_playgama_listeners()
 					});
 				}
 
+				// A release that follows a hidden tab or lost focus must not fire the aimed shot
+				window._sdkInterrupts = window._sdkInterrupts || 0;
+				window.addEventListener('blur', function() { window._sdkInterrupts++; });
+
 				document.addEventListener('visibilitychange', function() {
 					if (document.hidden) {
+						window._sdkInterrupts++;
 						window._gameVisibilityState = 'hidden';
 						window._syncAudio(true);
 					} else {
@@ -1267,21 +1297,24 @@ local function send_platform_message(msg_name, options)
 
 	log("📤 send_platform_message: '" .. tostring(msg_name) .. "'")
 
-	-- Channel 1: Defold Lua / C++ Bridge extension
+	-- One channel per message. The Lua binding calls window.bridge.platform.sendMessage itself, so
+	-- the JS call below sent everything twice (the bridge rejected the second game_ready: the
+	-- "sendMessage error (game_ready):" line at boot). JS is only the fallback without the extension
 	if bridge and bridge.platform then
 		local send_fn = bridge.platform.send_message or bridge.platform.sendMessage
 		if send_fn then
-			pcall(send_fn, msg_name, options, function()
+			local ok = pcall(send_fn, msg_name, options, function()
 				log("✅ [Defold Bridge] Message delivered:", msg_name)
-			end, function(err)
+			end, function(_, err)
 				log("⚠️ [Defold Bridge] Message error callback:", msg_name, tostring(err))
 			end)
+			if ok then return end
 		else
 			log("⚠️ bridge.platform.send_message function not found")
 		end
 	end
 
-	-- Channel 2: Direct browser JavaScript call via html5.run (Web/HTML5 only)
+	-- Fallback: direct browser JavaScript call via html5.run (Web/HTML5 only)
 	if html5 and html5.run then
 		local opts_json = "{}"
 		if options and next(options) then
@@ -1315,31 +1348,6 @@ local function send_platform_message(msg_name, options)
 					} else {
 						console.warn('[PLAYGAMA SDK] window.bridge not defined yet for message:', msg);
 					}
-
-					// Direct CrazyGames SDK support (v2/v3)
-					try {
-						var cg = (window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.game) || (window.crazygames && window.crazygames.game);
-						if (cg) {
-							if (msg === 'in_game_loading_started') {
-								if (typeof cg.loadingStart === 'function') cg.loadingStart();
-								console.log('[CrazyGames SDK] ⏳ loadingStart() called');
-							} else if (msg === 'in_game_loading_stopped' || msg === 'game_ready') {
-								if (typeof cg.loadingStop === 'function') cg.loadingStop();
-								console.log('[CrazyGames SDK] ⌛ loadingStop() called');
-							} else if (msg === 'gameplay_started' || msg === 'level_started' || msg === 'level_resumed') {
-								if (typeof cg.gameplayStart === 'function') cg.gameplayStart();
-								console.log('[CrazyGames SDK] ▶️ gameplayStart() called (' + msg + ')');
-							} else if (msg === 'gameplay_stopped' || msg === 'level_completed' || msg === 'level_failed' || msg === 'level_paused') {
-								if (typeof cg.gameplayStop === 'function') cg.gameplayStop();
-								console.log('[CrazyGames SDK] ⏹️ gameplayStop() called (' + msg + ')');
-							} else if (msg === 'happy_time' || msg === 'player_got_achievement') {
-								if (typeof cg.happytime === 'function') cg.happytime();
-								console.log('[CrazyGames SDK] 🎉 happytime() called');
-							}
-						}
-					} catch(cgErr) {
-						console.warn('[CrazyGames SDK Direct] Error:', cgErr);
-					}
 				} catch(err) {
 					console.error('[PLAYGAMA SDK] ❌ Exception in sendMessage (' + msg + '):', err);
 				}
@@ -1361,9 +1369,8 @@ function M.send_game_ready()
 	end
 	M.game_ready_sent = true
 
-	log("📤 send_game_ready() triggered — dispatching game_ready and in_game_loading_stopped events")
+	log("📤 send_game_ready() triggered — dispatching game_ready")
 	send_platform_message("game_ready")
-	send_platform_message("in_game_loading_stopped")
 
 	-- Poki: the extension's HTML template reports gameLoadingFinished itself when the engine has
 	-- loaded; only a build without the extension (raw PokiSDK on the page) needs it from here.
@@ -1388,6 +1395,11 @@ end
 ----------------------------------------------------------
 function M.gameplay_start(world, level)
 	if M.gameplay_active then return end
+	-- A reward can start the battle again while its ad is still on the page: tell the portal later
+	if M.ad_showing then
+		resume_gameplay_after_ad = true
+		return
+	end
 	M.gameplay_active = true
 	log("▶️ gameplay_start()", world, level)
 
@@ -1821,6 +1833,7 @@ function M.commercial_break(callback, placement, force)
 	else
 		log("💻 Mock commercial_break")
 		M.last_interstitial_time = os.time()
+		resume_audio()
 		if resume_gameplay_after_ad then
 			resume_gameplay_after_ad = false
 			M.gameplay_start()
@@ -1857,6 +1870,8 @@ end
 ----------------------------------------------------------
 function M.rewarded_break(on_reward, on_close, placement_or_size)
 	detect_platform()
+	-- set before on_close(false) when the player closed the ad early, so the game can say so
+	M.reward_skipped = false
 
 	local placement = (placement_or_size and placement_or_size ~= "") and tostring(placement_or_size) or "rewarded"
 	log("🎁 rewarded_break() requested — placement: '" .. placement .. "', active_platform: " .. tostring(M.active_platform) .. ", platform_id: " .. tostring(M.get_platform_id()))
@@ -2052,14 +2067,26 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 
 		if html5 and html5.run then
 			local poll_timer = nil
-			poll_timer = safe_timer_delay(0.05, true, function(_, handle)
+			local waited = 0
+			local gave_up = false
+			poll_timer = safe_timer_delay(0.05, true, function(_, handle, dt)
+				waited = waited + math.min(dt or 0.05, 0.5)
 				local ok_eval, res = pcall(html5.run, "(function() { return (window._rewardedState || '') + '|' + (window._rewardedEarned ? '1' : '0'); })()")
 				if ok_eval and res and res ~= "" then
 					local st, earned_flag = res:match("([^|]+)|([^|]+)")
+					-- The bridge silently ignores a request made while another ad is in progress: the
+					-- whole UI would stay locked on ad_requested until the 120 s timeout
+					if st == "loading" and waited > REWARD_OPEN_WAIT then
+						log("⏳ Rewarded ad never opened — giving up")
+						st = "failed"
+						gave_up = true
+					end
 					if st == "opened" then
-						M.ad_showing = true
+						if not M.ad_showing then
+							M.ad_showing = true
+							pause_audio()
+						end
 						M.ad_requested = false
-						pause_audio()
 					elseif st == "rewarded" or earned_flag == "1" then
 						M.ad_requested = false
 						if reward_timeout_timer then
@@ -2095,8 +2122,10 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 							reward_timeout_timer = nil
 						end
 						local earned = (earned_flag == "1") or reward_granted
+						M.reward_skipped = st == "closed" and not earned
 						local pid = M.get_platform_id()
-						if st == "failed" and (pid == "mock" or pid == "qa_tool") then
+						-- Never on a real platform or QA tool: a failed ad pays nothing
+						if st == "failed" and pid == "mock" and sys.get_engine_info().is_debug then
 							log("🧪 Test platform: auto-completing reward for developer testing")
 							earned = true
 						end
@@ -2116,7 +2145,10 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 								log("⚠️ Error executing rewarded close callback:", close_err)
 							end
 						end
-						current_reward_cb = nil
+						-- It may still open on a slow network: the bridge listener pays it then
+						if not gave_up then
+							current_reward_cb = nil
+						end
 					end
 				end
 			end)
@@ -2160,6 +2192,7 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 	elseif (M.active_platform == M.PLATFORM_ANDROID or mobile_ads.is_supported()) then
 		log("🎁 Showing AppLovin MAX rewarded ad...")
 		M.ad_showing = true
+		local not_ready = false
 		local function finish_reward(earned)
 			M.ad_showing = false
 			resume_audio()
@@ -2170,11 +2203,13 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 			if earned and on_reward then
 				pcall(on_reward)
 			end
+			M.reward_skipped = not earned and not not_ready
 			if on_close then
 				pcall(on_close, earned == true)
 			end
 		end
 		if not mobile_ads.show_rewarded(finish_reward, placement) then
+			not_ready = true
 			log("⚠️ MAX rewarded ad not ready — no reward")
 			finish_reward(false)
 		end
@@ -2182,6 +2217,7 @@ function M.rewarded_break(on_reward, on_close, placement_or_size)
 	-- 4. Mock
 	else
 		log("💻 Mock rewarded_break (granting reward)")
+		resume_audio()
 		if resume_gameplay_after_ad then
 			resume_gameplay_after_ad = false
 			M.gameplay_start()
@@ -2572,8 +2608,9 @@ function M.storage_set(data_or_key, value_or_cb, on_success_or_failure, on_failu
 	end
 
 	-- Channel 1: Bridge Defold (C++ / WASM extension)
+	local via_lua = false
 	if bridge and bridge.storage and bridge.storage.set then
-		pcall(function()
+		via_lua = pcall(function()
 			bridge.storage.set(data, function(arg1, arg2)
 				log("✅ Playgama storage_set success via Lua bridge")
 				if success_cb then success_cb() end
@@ -2610,6 +2647,10 @@ function M.storage_set(data_or_key, value_or_cb, on_success_or_failure, on_failu
 							}
 						} catch(lsErr) {}
 
+						// 2 and 3 only without the Lua binding: it has already written through the bridge (which
+						// uses CrazyGames data itself), and portals rate-limit cloud saves
+						if (%s) return;
+
 						// 2. Playgama Bridge
 						var b = window.bridge || window.playgamaBridge;
 						if (b) {
@@ -2632,7 +2673,7 @@ function M.storage_set(data_or_key, value_or_cb, on_success_or_failure, on_failu
 						console.warn('[SDK WRAPPER] storage_set JS exception:', e);
 					}
 				})();
-			]], tostring(k), val_json)
+			]], tostring(k), val_json, tostring(via_lua))
 			pcall(html5.run, js)
 		end
 	end

@@ -8,6 +8,7 @@ local inventory_manager = require("lua_modules.inventory_manager")
 local sound_manager = require("lua_modules.sound_manager")
 local weapons = require("lua_modules.weapons")
 local i18n = require("lua_modules.i18n")
+local pause = require("lua_modules.pause")
 
 go.property("crate_type", hash("medkit"))
 go.property("amount", 30)
@@ -131,6 +132,8 @@ local function collect_crate(self, potato)
 end
 
 function update(self, dt)
+	dt = pause.step(dt)
+	if not dt then return end -- paused: the pause menu, an ad, the portal or a hidden tab
 	if self.is_collected then return end
 
 	self.pos = go.get_position()
@@ -165,7 +168,7 @@ function update(self, dt)
 
 	-- Check proximity to living potatoes for pickup
 	for _, p in ipairs(game_state.potatoes) do
-		if p.is_alive then
+		if p.is_alive and not p.is_depot then
 			local dx = math.abs(p.pos.x - self.pos.x)
 			local dy = math.abs(p.pos.y - self.pos.y)
 			if dx < 28.0 and dy < 32.0 then

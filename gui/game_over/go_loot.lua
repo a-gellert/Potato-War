@@ -11,6 +11,7 @@ local player_profile = require("lua_modules.player_profile")
 local progression = require("lua_modules.progression")
 local sound_manager = require("lua_modules.sound_manager")
 local ad_reward = require("lua_modules.ad_reward")
+local game_state = require("lua_modules.game_state")
 
 local M = {}
 
@@ -110,7 +111,7 @@ function M.build(self, root)
 	lp.double = kit.button(self.ui, panel, "loot_double", 0, -108, 250, 50, { style = "gold", icon = "ic_ad", icon_size = 30, label = "", px = 19, on_click = function()
 		M.double(self)
 	end })
-	lp.revive = kit.button(self.ui, panel, "loot_revive", 0, -50, 270, 60, { style = "green", icon = "ic_ad", icon_size = 34, label = "", px = 21, on_click = function()
+	lp.revive = kit.button(self.ui, panel, "loot_revive", 0, -50, 360, 60, { style = "green", icon = "ic_ad", icon_size = 34, label = "", px = 21, on_click = function()
 		msg.post(".", "disable")
 		msg.post("/main#main", "revive_player")
 	end })
@@ -196,7 +197,8 @@ function M.show(self, data)
 	else
 		gui.set_text(lp.note, i18n.t("ui_no_crate"))
 		-- Defeat outside the tutorial: the rewarded revive is offered here
-		local can_revive = data.winner == constants.TEAM_RED and not data.seamless and not data.is_tutorial and data.campaign_outcome == nil -- sector losses are already applied to the map
+		local versus_human = game_state.match_config and game_state.match_config.opponent_type == "human"
+		local can_revive = not versus_human and data.winner == constants.TEAM_RED and not data.seamless and not data.is_tutorial and data.campaign_outcome == nil -- sector losses are already applied to the map
 			and ad_reward.available()
 		gui.set_enabled(lp.revive.node, can_revive)
 		lp.revive.set_label(i18n.t("ui_revive"))
@@ -244,10 +246,10 @@ function M.open(self)
 end
 
 -- The revive ad gave no reward (main.script brought the results back): say so on the button
-function M.revive_failed(self)
+function M.revive_failed(self, skipped)
 	local lp = self.loot
 	if lp and gui.is_enabled(lp.revive.node) then
-		kit.button_notice(lp.revive, i18n.t("ui_ad_none"), i18n.t("ui_revive"))
+		kit.button_notice(lp.revive, ad_reward.fail_text(skipped), i18n.t("ui_revive"))
 	end
 end
 
@@ -293,10 +295,10 @@ function M.double(self)
 				show_doubled(self)
 			end
 		end,
-		failed = function()
+		failed = function(skipped)
 			if current() and not self.loot_doubled then
 				lp.double.set_enabled(true)
-				kit.button_notice(lp.double, i18n.t("ui_ad_none"), i18n.t("ui_double"))
+				kit.button_notice(lp.double, ad_reward.fail_text(skipped), i18n.t("ui_double"))
 			end
 		end,
 	})

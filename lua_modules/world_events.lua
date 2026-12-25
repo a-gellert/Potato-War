@@ -5,6 +5,7 @@ local constants = require("lua_modules.constants")
 local weapons = require("lua_modules.weapons")
 local game_state = require("lua_modules.game_state")
 local i18n = require("lua_modules.i18n")
+local daily_challenge = require("lua_modules.daily_challenge")
 
 local M = {}
 
@@ -30,14 +31,15 @@ local function update_airship(self, dt)
 end
 
 local function update_airdrop(self, dt)
-	self.crate_timer = (self.crate_timer or CRATE_INTERVAL) - dt
+	local interval = daily_challenge.crate_interval(CRATE_INTERVAL)
+	self.crate_timer = math.min(self.crate_timer or interval, interval) - dt
 	if self.crate_timer > 0 then
 		return
 	end
-	self.crate_timer = CRATE_INTERVAL
+	self.crate_timer = interval
 
 	local drop_x = math.random(200, constants.WORLD_WIDTH - 200)
-	local is_medkit = (math.random() < 0.5)
+	local is_medkit = daily_challenge.medkits_only() or (math.random() < 0.5)
 	local pickup = weapons.get_random_arena_pickup()
 	local w_id = (pickup and pickup.id ~= "grenade") and pickup.id or "dynamite"
 	local amt = is_medkit and math.random(20, 50) or math.random(1, 3)

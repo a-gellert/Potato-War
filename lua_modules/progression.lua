@@ -6,6 +6,7 @@
 local player_profile = require("lua_modules.player_profile")
 local weapons = require("lua_modules.weapons")
 local classes = require("lua_modules.classes")
+local campaign_tiers = require("lua_modules.campaign_tiers")
 
 local M = {}
 
@@ -113,7 +114,7 @@ end
 -- Level a weapon fires at in the current battle: the player's own levels for the blue team,
 -- the battle's enemy_weapon_level for bots, level 1 in local two-player games
 function M.battle_weapon_level(weapon_id, team, battle)
-	if not battle or battle.pvp then
+	if not battle or battle.pvp or battle.fixed_levels then
 		return 1
 	end
 	if team == battle.player_team then
@@ -344,9 +345,9 @@ local COINS_QUICK_WIN = 40
 local COINS_SECTOR_WIN = 60
 local COINS_PER_SECTOR_LEVEL = 10
 
-local function potato_xp(p, won, flawless)
+local function potato_xp(p, won, flawless, revived)
 	local stats = p.stats or {}
-	local xp = XP_PARTICIPATION
+	local xp = (revived and 0 or XP_PARTICIPATION) -- paid with the defeat before the revive
 		+ math.min(XP_DAMAGE_CAP, (stats.damage or 0) * XP_PER_DAMAGE)
 		+ (stats.kills or 0) * XP_PER_KILL
 	if won then
@@ -368,11 +369,13 @@ local function grant_member_xp(squad, slot, gained)
 end
 
 -- Works out and stores everything a finished battle gives.
--- battle: { player_team, potatoes, won, flawless, uses_squad, sector_level, is_tutorial, pvp }
+-- battle: { player_team, potatoes, won, flawless, uses_squad, squad_training, sector_level,
+-- is_tutorial, pvp }; squad_training: the squad fought, at the training rate (quick battle)
 -- Returns the report shown on the results screen.
 function M.finish_battle(battle)
 	local d = data()
-	local report = { won = battle.won, members = {}, coins = 0, uses_squad = battle.uses_squad }
+	local report = { won = battle.won, members = {}, coins = 0, uses_squad = battle.uses_squad,
+		squad_training = battle.squad_training }
 	if battle.is_tutorial or battle.pvp then
 		return report
 	end
@@ -382,9 +385,10 @@ function M.finish_battle(battle)
 	local total_xp = 0
 	local share = battle.won and 1 or DEFEAT_XP_SHARE
 	if battle.uses_squad then
+		local rate = share * (battle.squad_training and TRAINING_XP_SHARE or 1)
 		for _, p in ipairs(battle.potatoes) do
 			if p.team == battle.player_team and p.squad_slot then
-				local gained = math.floor(potato_xp(p, battle.won, battle.flawless) * share)
+				local gained = math.floor(potato_xp(p, battle.won, battle.flawless and not battle.revived, battle.revived) * rate)
 				local r = grant_member_xp(squad, p.squad_slot, gained)
 				if r then
 					table.insert(report.members, r)
@@ -397,7 +401,7 @@ function M.finish_battle(battle)
 		local count = 0
 		for _, p in ipairs(battle.potatoes) do
 			if p.team == battle.player_team then
-				team_xp = team_xp + potato_xp(p, battle.won, battle.flawless)
+				team_xp = team_xp + potato_xp(p, battle.won, battle.flawless and not battle.revived, battle.revived)
 				count = count + 1
 			end
 		end
@@ -420,8 +424,8 @@ function M.finish_battle(battle)
 	-- 3. Coins and the supply crate
 	if battle.won then
 		if battle.sector_level then
-			report.coins = COINS_SECTOR_WIN + COINS_PER_SECTOR_LEVEL * battle.sector_level
-			report.crate_tier = battle.flawless and "gold" or "steel"
+			report.coins = campaign_tiers.battle_coins(COINS_SECTOR_WIN + COINS_PER_SECTOR_LEVEL * battle.sector_level)
+			report.crate_tier = campaign_tiers.crate(battle.flawless and "gold" or "steel")
 		else
 			report.coins = COINS_QUICK_WIN
 			report.crate_tier = "wood"
@@ -433,9 +437,20 @@ function M.finish_battle(battle)
 	else
 		report.coins = COINS_DEFEAT
 	end
+	-- A revived battle already paid the defeat share
+	if battle.revived then
+		report.coins = math.max(0, report.coins - COINS_DEFEAT)
+	end
+	-- First daily challenge win of the day (daily_challenge.REWARD)
+	if battle.daily_bonus then
+		report.coins = report.coins + battle.daily_bonus.coins
+		report.crate_tier = battle.daily_bonus.crate
+	end
 
 	-- 4. Lifetime stats
-	d.stats.battles = (d.stats.battles or 0) + 1
+	if not battle.revived then
+		d.stats.battles = (d.stats.battles or 0) + 1
+	end
 	if battle.won then
 		d.stats.wins = (d.stats.wins or 0) + 1
 	end

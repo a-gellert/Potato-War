@@ -14,6 +14,8 @@ local tutorial = require("lua_modules.tutorial")
 local progression = require("lua_modules.progression")
 local meta_progression = require("lua_modules.meta_progression")
 local weapons = require("lua_modules.weapons")
+local objectives = require("lua_modules.objectives")
+local daily_challenge = require("lua_modules.daily_challenge")
 
 local M = {}
 
@@ -135,7 +137,7 @@ function M.spawn_potato(self, x, team, potato_id, initial_hp, max_hp, from_wy, c
 	-- Resolve class archetype and initialize its inventory
 	class_id = class_id or "recruit"
 	local c_def = classes.get(class_id)
-	local inv = inventory_manager.register_potato(potato_id, c_def.id, ammo_overrides)
+	local inv = inventory_manager.register_potato(potato_id, c_def.id, daily_challenge.tune_ammo(ammo_overrides))
 
 	-- Upgraded weapons carry extra shots (levels 3 and 5)
 	local battle = game_state.battle
@@ -151,6 +153,7 @@ function M.spawn_potato(self, x, team, potato_id, initial_hp, max_hp, from_wy, c
 	local initial_facing = (team == constants.TEAM_BLUE) and 1 or -1
 	local potato_hp = initial_hp or c_def.stats.base_hp or 100
 	local potato_max_hp = max_hp or c_def.stats.max_hp or potato_hp
+	potato_hp, potato_max_hp = daily_challenge.tune_hp(potato_hp, potato_max_hp)
 	local pos = vmath.vector3(x, spawn_y, 0.1)
 
 	local url = factory.create("#potato_factory", pos, nil, {
@@ -207,8 +210,12 @@ function M.spawn_potato(self, x, team, potato_id, initial_hp, max_hp, from_wy, c
 end
 
 function M.clear(self)
+	objectives.reset()
 	for _, p in ipairs(self.spawned_potatoes) do
-		pcall(go.delete, p.url)
+		-- Drowned units have no url left, and go.delete(nil) would delete main.go itself
+		if p.url then
+			pcall(go.delete, p.url)
+		end
 	end
 	self.spawned_potatoes = {}
 	game_state.potatoes = {}
@@ -283,7 +290,8 @@ end
 -- ctx: { config, lobby_config, is_campaign, is_defense, active_level, terrain_preset }
 function M.spawn_battle(self, ctx)
 	local config = ctx.config
-	local lobby_config = ctx.lobby_config
+	-- War-map sectors may set a win condition that changes the enemy force
+	local lobby_config = objectives.setup(ctx.lobby_config)
 	local is_campaign = ctx.is_campaign
 	local active_level = ctx.active_level
 
@@ -303,9 +311,8 @@ function M.spawn_battle(self, ctx)
 		or level_config.get_enemy_count(active_level) or 1
 
 	-- Meta-progression: extra max HP and bonus starting weapons for the player's team.
-	-- Bluetooth duels are symmetric: both phones must spawn identical units, so profile bonuses
-	-- are disabled for the duration of the match.
-	local no_meta = (lobby_config and lobby_config.net_no_meta) or false
+	-- Duels between two people (nearby or on one device) are symmetric: profile bonuses are off.
+	local no_meta = (lobby_config and (lobby_config.net_no_meta or lobby_config.no_meta or lobby_config.opponent_type == "human")) or false
 	local meta_hp_bonus = no_meta and 0 or meta_progression.get_max_hp_bonus()
 	local player_max_hp = constants.PLAYER_HP + meta_hp_bonus
 	local player_hp = is_campaign
@@ -328,6 +335,11 @@ function M.spawn_battle(self, ctx)
 				meta_ammo_overrides(c_def))
 			record.squad_slot = i
 			record.rank = rank
+			-- quick battle: one random weapon on top (quick_play.lua)
+			local bonus = lobby_config.bonus_weapons and lobby_config.bonus_weapons[i]
+			if bonus then
+				inventory_manager.add_ammo(i, bonus, 2)
+			end
 		else
 			local c_id = (lobby_config and lobby_config.blue_classes and lobby_config.blue_classes[i])
 				or (config and config.blue_classes and config.blue_classes[i])
@@ -394,6 +406,9 @@ function M.spawn_battle(self, ctx)
 			table.insert(self.spawned_barrels, { id = b_url, url = b_url, x = bx, y = bpos.y })
 		end
 	end
+
+	-- Ammo depot / region boss of the sector objective
+	objectives.after_spawn(self, game_state.potatoes, from_wy, M.spawn_potato)
 end
 
 -- Rewarded revive: recreate the fallen blue potato with half HP on dry ground
@@ -411,6 +426,7 @@ function M.revive_potato(self, pot, hp)
 	local spawn_y = safe_ground_y + constants.POTATO_RADIUS + 2.0
 	pot.pos = vmath.vector3(rx, spawn_y, 0.1)
 	pot.vel = vmath.vector3(0, 0, 0)
+	hp = math.min(hp, pot.max_hp or hp) -- the half HP daily modifier: max can be below the revive HP
 	pot.hp = hp
 	pot.is_alive = true
 	pot.is_grounded = false
@@ -423,7 +439,10 @@ function M.revive_potato(self, pot, hp)
 		facing = 1
 	})
 	pot.url = new_url
+	pot.is_dying = false
+	pot.statuses = {}
 	msg.post(new_url, "set_facing", { facing = 1 })
+	msg.post(new_url, "set_class", { class_id = pot.class_id })
 	msg.post(new_url, "set_weapon", { weapon_id = game_state.selected_weapon_id or "grenade" })
 
 	local skin = player_profile.get_equipped_skin()

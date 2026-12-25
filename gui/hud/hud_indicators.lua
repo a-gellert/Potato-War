@@ -7,6 +7,7 @@ local i18n = require("lua_modules.i18n")
 local camera_controller = require("lua_modules.camera_controller")
 
 local tutorial = require("lua_modules.tutorial")
+local hud_sides = require("gui.hud.hud_sides")
 
 local M = {}
 
@@ -123,6 +124,9 @@ function M.update_badges(self, dt)
 
 	local hp_pct = math.max(0.01, math.min(1.0, (p.hp or 100) / (p.max_hp or 100)))
 	local default_name = i18n.t(is_local and "name_you" or "name_enemy")
+	if hud_sides.hot_seat() then
+		default_name = i18n.t(is_blue and "hud_team_blue" or "hud_team_red")
+	end
 
 	local status_suffix = ""
 	if p.statuses then

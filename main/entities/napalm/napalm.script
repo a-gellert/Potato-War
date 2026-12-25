@@ -6,6 +6,7 @@ local terrain_grid = require("lua_modules.terrain_grid")
 local physics_sim = require("lua_modules.physics_sim")
 local game_state = require("lua_modules.game_state")
 local camera_controller = require("lua_modules.camera_controller")
+local pause = require("lua_modules.pause")
 
 go.property("burn_time", 2.5)
 go.property("radius", 8)
@@ -33,6 +34,8 @@ function init(self)
 end
 
 function update(self, dt)
+	dt = pause.step(dt)
+	if not dt then return end -- paused: the pause menu, an ad, the portal or a hidden tab
 	self.timer = self.timer - dt
 	if self.timer <= 0 then
 		go.delete()
@@ -63,12 +66,13 @@ function update(self, dt)
 				local dy = p.pos.y - pos.y
 				local dist = math.sqrt(dx * dx + dy * dy)
 				if dist < self.radius + constants.POTATO_RADIUS then
-					p.hp = math.max(0, p.hp - dmg)
+					local hurt = physics_sim.guard_damage(p, dmg)
+					p.hp = math.max(0, p.hp - hurt)
 					if p.url then
-						msg.post(p.url, "apply_damage", { damage = dmg })
+						msg.post(p.url, "apply_damage", { damage = hurt })
 					end
 					-- Sneezing pop effect from chili pepper!
-					if self.is_pepper then
+					if self.is_pepper and not p.knockback_immune then
 						p.vel.y = p.vel.y + 110 + math.random(0, 35)
 						p.vel.x = p.vel.x + (math.random() - 0.5) * 80
 						p.is_grounded = false

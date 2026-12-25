@@ -99,6 +99,11 @@ function init(self)
 	self.vignette = kit.box(root, "vignette", 0, 0, 2600, 1800, vmath.vector4(0, 0, 0, 0.75))
 	gui.set_adjust_mode(self.vignette, gui.ADJUST_STRETCH)
 
+	-- Everything in front of the backdrop, faded out as one (outlines and shadows included)
+	self.content = kit.group(root, 0, 0)
+	local backdrop_root = root
+	root = self.content
+
 	-- Rotating background sunburst rays and amber glow
 	self.rays = kit.box(root, "rays", 0, 0, 1400, 1400, vmath.vector4(0.95, 0.75, 0.20, 0.08))
 	self.glow = kit.box(root, "glow", 0, 0, 900, 600, vmath.vector4(0.95, 0.75, 0.20, 0.14))
@@ -128,65 +133,76 @@ function init(self)
 	self.progress = 0
 	self.target_progress = 0
 	self.is_loading = false
-	self.is_fading = false
 	self.anim_timer = 0
-	self.fade_alpha = 1.0
 
-	gui.set_enabled(root, false)
+	gui.set_enabled(backdrop_root, false)
 end
 
-local function apply_alpha(self, alpha)
-	self.fade_alpha = alpha
-	pcall(function()
-		gui.set_color(self.backdrop, vmath.vector4(0.06, 0.08, 0.10, alpha))
-		gui.set_color(self.vignette, vmath.vector4(0, 0, 0, 0.75 * alpha))
-		gui.set_color(self.rays, vmath.vector4(0.95, 0.75, 0.20, 0.08 * alpha))
-		gui.set_color(self.glow, vmath.vector4(0.95, 0.75, 0.20, 0.14 * alpha))
-		gui.set_color(self.title, vmath.vector4(1.0, 0.85, 0.2, alpha))
-		gui.set_color(self.level_title, vmath.vector4(0.3, 0.85, 1.0, alpha))
-		gui.set_color(self.level_sub, vmath.vector4(0.65, 0.70, 0.75, alpha))
-		gui.set_color(self.mascot_body, vmath.vector4(1, 1, 1, alpha))
-		gui.set_color(self.mascot_face, vmath.vector4(1, 1, 1, alpha))
-		gui.set_color(self.mascot_hat, vmath.vector4(1, 1, 1, alpha))
-		gui.set_color(self.mascot_shadow, vmath.vector4(0.01, 0.02, 0.03, 0.65 * alpha))
-		gui.set_color(self.bar_pct, vmath.vector4(1.0, 0.85, 0.2, alpha))
-		gui.set_color(self.status_text, vmath.vector4(0.92, 0.94, 0.98, alpha))
-		gui.set_color(self.tip_panel, vmath.vector4(0.10, 0.13, 0.16, 0.88 * alpha))
-		gui.set_color(self.tip_text, vmath.vector4(0.70, 0.75, 0.80, alpha))
-		if self.bar and self.bar.node then
-			gui.set_color(self.bar.node, vmath.vector4(0.2, 0.2, 0.2, alpha))
-			gui.set_color(self.bar.fill, vmath.vector4(1.0, 0.85, 0.2, alpha))
+local CONTENT_FADE = 0.12
+local BACKDROP_FADE = 0.16
+-- "ready" = this many frames and this long after finish_loading: the terrain and the new screen
+-- are built by messages that run after it. The step cap keeps a long frame from skipping the wait
+local READY_FRAMES = 4
+local READY_TIME = 0.2
+local STEP_MAX = 1 / 30
+
+local function set_fade(self, content, backdrop)
+	gui.set_color(self.content, vmath.vector4(1, 1, 1, content))
+	gui.set_color(self.backdrop, vmath.vector4(0.06, 0.08, 0.10, backdrop))
+	gui.set_color(self.vignette, vmath.vector4(0, 0, 0, 0.75 * backdrop))
+end
+
+local function show_opaque(self)
+	self.is_loading = true
+	self.finishing = nil
+	self.fade = nil
+	gui.set_enabled(self.root, true)
+	set_fade(self, 1, 1)
+end
+
+-- Waits for the scene, then fades; `done` runs when the screen is gone
+local function finish(self, done)
+	self.target_progress = 1.0
+	self.finishing = { frames = 0, time = 0, done = done }
+end
+
+local function update_fade(self, dt)
+	local step = math.min(dt, STEP_MAX)
+	local w = self.finishing
+	if w then
+		w.frames = w.frames + 1
+		w.time = w.time + step
+		if w.frames >= READY_FRAMES and w.time >= READY_TIME then
+			self.finishing = nil
+			self.fade = { time = 0, done = w.done }
+			self.bar.set(1)
+			gui.set_text(self.bar_pct, "100%")
 		end
-	end)
-end
-
-local function fade_out(self, duration, on_complete)
-	if self.is_fading then
 		return
 	end
-	self.is_fading = true
-	local elapsed = 0
-	local dur = duration or 0.35
-	local start_a = self.fade_alpha or 1.0
-	local handle
-	handle = timer.delay(0.016, true, function(t_self, h, dt)
-		elapsed = elapsed + dt
-		local t = math.min(1.0, elapsed / dur)
-		local a = start_a * (1.0 - t * t)
-		apply_alpha(self, a)
-		if t >= 1.0 then
-			timer.cancel(h)
-			self.is_fading = false
-			self.is_loading = false
-			gui.set_enabled(self.root, false)
-			if on_complete then
-				on_complete()
-			end
+	local f = self.fade
+	if not f then
+		return
+	end
+	f.time = f.time + step
+	local content = math.max(0, 1 - f.time / CONTENT_FADE)
+	local backdrop = math.max(0, math.min(1, 1 - (f.time - CONTENT_FADE) / BACKDROP_FADE))
+	set_fade(self, content, backdrop)
+	if backdrop <= 0 then
+		self.fade = nil
+		self.is_loading = false
+		gui.set_enabled(self.root, false)
+		if f.done then
+			f.done()
 		end
-	end)
+	end
 end
 
 function update(self, dt)
+	if not self.is_loading then
+		return
+	end
+	update_fade(self, dt)
 	if not self.is_loading then
 		return
 	end
@@ -209,8 +225,10 @@ function update(self, dt)
 	local speed = (self.target_progress >= 0.99) and 4.0 or 1.8
 	self.progress = self.progress + (self.target_progress - self.progress) * math.min(1.0, dt * speed)
 
-	self.bar.set(math.max(0.01, math.min(1.0, self.progress)))
-	gui.set_text(self.bar_pct, math.floor(self.progress * 100) .. "%")
+	if not self.fade then
+		self.bar.set(math.max(0.01, math.min(1.0, self.progress)))
+		gui.set_text(self.bar_pct, math.floor(self.progress * 100) .. "%")
+	end
 
 	-- Update status text
 	if not self.custom_status then
@@ -221,15 +239,12 @@ end
 function on_message(self, message_id, message, sender)
 	if message_id == hash("show_boot") then
 		-- Initial boot sequence
-		self.is_loading = true
-		self.is_fading = false
 		self.progress = 0
 		self.target_progress = 1.0
 		self.anim_timer = 0
 		self.custom_status = false
 
-		gui.set_enabled(self.root, true)
-		apply_alpha(self, 1.0)
+		show_opaque(self)
 		gui.set_text(self.title, i18n.t("title") or "GREAT POTATO WAR")
 		gui.set_text(self.level_title, "")
 		gui.set_text(self.level_sub, "")
@@ -237,7 +252,7 @@ function on_message(self, message_id, message, sender)
 
 		-- Smoothly complete boot loader and notify callback / fade out
 		timer.delay(0.85, false, function()
-			fade_out(self, 0.35, function()
+			finish(self, function()
 				sound_manager.on_game_loaded()
 				if message and message.callback_id then
 					msg.post(sender, message.callback_id)
@@ -247,15 +262,12 @@ function on_message(self, message_id, message, sender)
 
 	elseif message_id == hash("start_loading") then
 		-- Between levels transition
-		self.is_loading = true
-		self.is_fading = false
 		self.progress = 0.05
 		self.target_progress = 0.85
 		self.anim_timer = 0
 		self.custom_status = message and message.status ~= nil
 
-		gui.set_enabled(self.root, true)
-		apply_alpha(self, 1.0)
+		show_opaque(self)
 
 		gui.set_text(self.title, i18n.t("title") or "GREAT POTATO WAR")
 		gui.set_text(self.level_title, (message and message.title) or "")
@@ -268,20 +280,17 @@ function on_message(self, message_id, message, sender)
 		gui.set_text(self.tip_text, (message and message.tip) or get_random_tip())
 
 	elseif message_id == hash("finish_loading") then
-		-- Finalize progress to 100% and fade out smoothly
-		self.target_progress = 1.0
-		timer.delay(0.18, false, function()
-			fade_out(self, 0.30, function()
-				sound_manager.on_game_loaded()
-				if message and message.callback_id then
-					msg.post(sender, message.callback_id)
-				end
-			end)
+		finish(self, function()
+			sound_manager.on_game_loaded()
+			if message and message.callback_id then
+				msg.post(sender, message.callback_id)
+			end
 		end)
 
 	elseif message_id == hash("hide_loading") then
 		self.is_loading = false
-		self.is_fading = false
+		self.finishing = nil
+		self.fade = nil
 		gui.set_enabled(self.root, false)
 	end
 end

@@ -21,8 +21,8 @@ local COLOR_WHITE = vmath.vector4(0.92, 0.94, 1.0, 1.0)
 local TEXTS = {
 	ru = {
 		aim_title = "АТАКА",
-		aim_direct = "Зажми и тяни!",
-		aim_sling = "Оттяни назад!",
+		aim_direct = "Тяни в сторону врага!",
+		aim_sling = "Оттяни от врага!",
 		move_title = "ДВИЖЕНИЕ",
 		move_text = "Иди к врагу",
 		jump_title = "ПРЫЖОК",
@@ -32,6 +32,10 @@ local TEXTS = {
 		hit = "Попал! Осталось %d HP",
 		short = "Недолёт! Тяни сильнее",
 		long = "Перелёт! Тяни слабее",
+		away = "Не туда! Тяни в сторону врага",
+		away_sling = "Не туда! Оттяни от врага",
+		move_keys = "A / D: иди к врагу",
+		jump_keys = "W / Пробел: прыжок",
 		rules = {
 			"Один выстрел за ход — затем ходит враг",
 			"Следи за таймером своего хода",
@@ -42,8 +46,8 @@ local TEXTS = {
 	},
 	en = {
 		aim_title = "ATTACK",
-		aim_direct = "Hold & drag!",
-		aim_sling = "Pull back!",
+		aim_direct = "Drag toward the enemy!",
+		aim_sling = "Pull back, away from the enemy!",
 		move_title = "MOVE",
 		move_text = "Walk to the enemy",
 		jump_title = "JUMP",
@@ -53,6 +57,10 @@ local TEXTS = {
 		hit = "Hit! %d HP left",
 		short = "Too short! Drag further",
 		long = "Too far! Drag less",
+		away = "Wrong way! Drag toward the enemy",
+		away_sling = "Wrong way! Pull away from the enemy",
+		move_keys = "A / D: walk to the enemy",
+		jump_keys = "W / Space: jump",
 		rules = {
 			"One shot per turn, then enemy fires",
 			"Watch your turn timer at the top",
@@ -63,8 +71,8 @@ local TEXTS = {
 	},
 	pt = {
 		aim_title = "ATAQUE",
-		aim_direct = "Segure e arraste!",
-		aim_sling = "Puxe para trás!",
+		aim_direct = "Arraste rumo ao inimigo!",
+		aim_sling = "Puxe para longe do inimigo!",
 		move_title = "MOVER",
 		move_text = "Vá até o inimigo",
 		jump_title = "PULAR",
@@ -74,6 +82,10 @@ local TEXTS = {
 		hit = "Acertou! Restam %d HP",
 		short = "Curto! Arraste mais",
 		long = "Longe! Arraste menos",
+		away = "Lado errado! Arraste rumo ao inimigo",
+		away_sling = "Lado errado! Puxe para longe dele",
+		move_keys = "A / D: vá até o inimigo",
+		jump_keys = "W / Espaço: pular",
 		rules = {
 			"Um tiro por turno, depois o inimigo atira",
 			"Fique atento ao tempo do seu turno",
@@ -84,8 +96,8 @@ local TEXTS = {
 	},
 	fr = {
 		aim_title = "ATTAQUE",
-		aim_direct = "Glisse pour viser !",
-		aim_sling = "Tire en arrière !",
+		aim_direct = "Glisse vers l'ennemi !",
+		aim_sling = "Tire à l'opposé de l'ennemi !",
 		move_title = "BOUGER",
 		move_text = "Avance vers l'ennemi",
 		jump_title = "SAUTER",
@@ -95,6 +107,10 @@ local TEXTS = {
 		hit = "Touché ! Reste %d PV",
 		short = "Trop court ! Tire plus fort",
 		long = "Trop loin ! Tire moins fort",
+		away = "Mauvais côté ! Glisse vers l'ennemi",
+		away_sling = "Mauvais côté ! Tire à l'opposé",
+		move_keys = "A / D : avance vers l'ennemi",
+		jump_keys = "W / Espace : sauter",
 		rules = {
 			"Un tir par tour, puis l'ennemi tire",
 			"Surveille le chronomètre de tour",
@@ -105,8 +121,8 @@ local TEXTS = {
 	},
 	es = {
 		aim_title = "ATAQUE",
-		aim_direct = "¡Mantén y arrastra!",
-		aim_sling = "¡Tira hacia atrás!",
+		aim_direct = "¡Arrastra hacia el enemigo!",
+		aim_sling = "¡Tira lejos del enemigo!",
 		move_title = "MOVER",
 		move_text = "Acércate al enemigo",
 		jump_title = "SALTAR",
@@ -116,6 +132,10 @@ local TEXTS = {
 		hit = "¡Impacto! Quedan %d HP",
 		short = "¡Muy corto! Arrastra más",
 		long = "¡Te pasaste! Arrastra menos",
+		away = "¡Al revés! Arrastra hacia el enemigo",
+		away_sling = "¡Al revés! Tira lejos del enemigo",
+		move_keys = "A / D: acércate al enemigo",
+		jump_keys = "W / Espacio: saltar",
 		rules = {
 			"Un disparo por turno, luego el enemigo",
 			"Vigila el tiempo de tu turno",
@@ -126,8 +146,8 @@ local TEXTS = {
 	},
 	tr = {
 		aim_title = "SALDIRI",
-		aim_direct = "Basılı tut ve çek!",
-		aim_sling = "Geriye çek!",
+		aim_direct = "Düşmana doğru sürükle!",
+		aim_sling = "Düşmandan uzağa çek!",
 		move_title = "HAREKET",
 		move_text = "Düşmana yaklaş",
 		jump_title = "ZIPLA",
@@ -137,6 +157,10 @@ local TEXTS = {
 		hit = "İsabet! %d HP kaldı",
 		short = "Kısa kaldı! Daha çok çek",
 		long = "Çok uzağa gitti! Daha az çek",
+		away = "Ters yön! Düşmana doğru sürükle",
+		away_sling = "Ters yön! Düşmandan uzağa çek",
+		move_keys = "A / D: düşmana yürü",
+		jump_keys = "W / Boşluk: zıpla",
 		rules = {
 			"Her turda bir atış, sonra düşman atar",
 			"Yukarıdaki tur süresine dikkat et",
@@ -155,7 +179,9 @@ function M.reset()
 	M.shots = 0
 	M.hits = 0
 	M.awaiting_impact = false
-	M.last_result = nil -- "hit" | "short" | "long"
+	M.last_result = nil -- "hit" | "short" | "long" | "away"
+	M.jumped = false
+	M.aim_away = false
 	M.turn_elapsed = 0
 end
 
@@ -192,6 +218,16 @@ local function find_team(team)
 	return nil
 end
 
+-- The jump step is done: lesson 2 ends here, lesson 1 goes on to aiming
+local function finish_jump()
+	if M.tutorial_level == 2 then
+		M.stage = "done"
+		M.active = false
+	else
+		M.stage = "aim"
+	end
+end
+
 -- Called every frame by main.script with the live potato list
 function M.update(dt, potatoes)
 	if not M.active then
@@ -204,18 +240,29 @@ function M.update(dt, potatoes)
 		local player = find_team(constants.TEAM_BLUE)
 		if player and math.abs(player.pos.x - (M.spawn_x or player.pos.x)) >= M.MOVE_DISTANCE then
 			M.stage = "jump"
+			-- Jumped while still walking: never ask for what is already done
+			if M.jumped then
+				finish_jump()
+			end
 		end
 	end
 end
 
 function M.on_jump()
-	if M.active and M.stage == "jump" then
-		if M.tutorial_level == 2 then
-			M.stage = "done"
-			M.active = false
-		else
-			M.stage = "aim"
+	if M.active then
+		M.jumped = true
+		if M.stage == "jump" then
+			finish_jump()
 		end
+	end
+end
+
+-- The player let a shot go (aim_guide.script, before on_shot): was it pointed away from the enemy?
+function M.on_aim(vx)
+	local player = find_team(constants.TEAM_BLUE)
+	local target = find_team(constants.TEAM_RED)
+	if M.active and player and target then
+		M.aim_away = (target.pos.x - player.pos.x) * vx < 0
 	end
 end
 
@@ -232,7 +279,8 @@ function M.on_shot()
 	M.stage = "finish"
 	M.shots = M.shots + 1
 	M.awaiting_impact = true
-	M.last_result = nil
+	M.last_result = M.aim_away and "away" or nil
+	M.aim_away = false
 end
 
 function M.on_impact(x)
@@ -240,7 +288,7 @@ function M.on_impact(x)
 		return
 	end
 	M.awaiting_impact = false
-	if M.last_result == "hit" then
+	if M.last_result == "hit" or M.last_result == "away" then
 		return
 	end
 	local player = find_team(constants.TEAM_BLUE)
@@ -278,6 +326,7 @@ function M.get_step_info(is_slingshot)
 			stage = "move",
 			title = t.move_title,
 			text = t.move_text,
+			keys_text = t.move_keys,
 			color = COLOR_GREEN,
 			keys = { a = true, d = true },
 		}
@@ -286,6 +335,7 @@ function M.get_step_info(is_slingshot)
 			stage = "jump",
 			title = t.jump_title,
 			text = t.jump_text,
+			keys_text = t.jump_keys,
 			color = COLOR_GOLD,
 			keys = { w = true, space = true },
 		}
@@ -303,7 +353,11 @@ function M.get_step_info(is_slingshot)
 	local title = t.finish_title
 	local text = t.finish_text
 	local color = COLOR_WHITE
-	if M.turn_elapsed < M.RULE_TIP_DELAY and M.last_result then
+	if M.last_result == "away" then
+		-- Stays until the next shot: the hand shows the right way at the same time
+		text = is_slingshot and t.away_sling or t.away
+		color = COLOR_ORANGE
+	elseif M.turn_elapsed < M.RULE_TIP_DELAY and M.last_result then
 		if M.last_result == "hit" then
 			local target = find_team(constants.TEAM_RED)
 			local hp = target and math.max(0, target.hp) or 0

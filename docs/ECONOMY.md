@@ -9,13 +9,24 @@ rewarded coins).
 
 | Currency | Earned from | Spent on |
 | --- | --- | --- |
-| Coins | Battle: 40 quick win, 60 + 10 × level sector win, 15 defeat. Crates. Daily reward days 1/3/6 (60/120/200). Store: 75 per rewarded ad, 5 a day. IAP packs. | Meta upgrades (250 … 13 000 per level, about 66 000 for all), weapon upgrades (with blueprints), hats. |
+| Coins | Battle: 40 quick win, 60 + 10 × level sector win, 15 defeat. Crates. Daily reward days 1/3/6 (60/120/200). Store: 75 per rewarded ad, 5 a day. IAP packs. | Meta upgrades (250 … 9 000 per level, about 51 000 for all), weapon upgrades (with blueprints), hats. |
 | Stars | Campaign stars (1–3 per battle), daily reward day 5, IAP packs. | Squad slots (3 and 7 stars), class promotions (2–4 stars). |
 | Blueprints | Supply crates (battle wins, daily days 2/4/7, commander level-ups). | Weapon levels 1–5. |
 
 Design intent: a free player affords the first meta level and a third squad member within the first
 session, then progress slows to roughly one meaningful purchase per 3–5 battles. That gap is what the
 store and the rewarded placements fill.
+
+Sector income is paid only after a won battle (losing on purpose used to be the best farm).
+A regular player owns every permanent upgrade after about 3 campaigns (`luajit tools/sim_economy.lua`;
+win rates and ad frequency in it are assumptions, listed at its top).
+
+**Campaign+** (`lua_modules/campaign_tiers.lua`): per tier, sector income +10 % and battle coins +20 %
+(capped at tier 4), gold crates on every sector win from tier 2. Winning a campaign pays a one-off
+1500 + 500 × tier coins (at most 3500) and 3 stars.
+
+**Daily challenge** (`lua_modules/daily_challenge.lua`): the first win of the day pays the normal 40 coins
+plus 80, and a steel crate instead of the wooden one. Profile bonuses are off in it.
 
 ## 2. Monetization layers
 

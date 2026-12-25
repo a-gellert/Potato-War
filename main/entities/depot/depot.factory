@@ -1,0 +1,2 @@
+prototype: "/main/entities/depot/depot.go"
+load_dynamically: false

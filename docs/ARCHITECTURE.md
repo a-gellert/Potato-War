@@ -36,8 +36,9 @@ world_events → camera_controller → player_control → potato_updater
 ```text
 MODE select
   ├─ tutorial        → flat training ground, unlimited bazooka, scripted hints
-  ├─ campaign        → level_config.LEVELS (18 levels) or a war-map sector battle
-  ├─ quick_bot       → quick battle vs. bot
+  ├─ quick_bot       → every battle vs. bots: quick battle, daily challenge, custom battle and the
+  │                    war-map sector battles (those have lobby_config.sector_id)
+  ├─ campaign        → legacy linear mode; nothing starts it any more
   ├─ quick_pvp       → local hot-seat duel (or a nearby host/guest duel)
   └─ pvp_bots        → 3×3 bot battle
 
@@ -57,7 +58,7 @@ The game-state machine lives in `lua_modules/game_state.lua`:
 ```text
 menu → intro → card_select → turn_active → action → settling → game_over
                     │              └───────────────┘
-                    └─ campaign levels > 1 offer two bonus cards
+                    └─ sector battles offer two bonus cards (not the player's first one)
 ```
 
 Turn rules:
@@ -67,6 +68,10 @@ Turn rules:
 - One shot per turn; after impact/explosion the state settles, then `next_turn()` selects the next
   living unit of the other team.
 - A team loses when all of its units are dead or drowned. Drowning is instant.
+- Level fields for sector battles: `objective`, `rounds` and `wave` (survive: enemies that drop in halfway),
+  `damage` (enemy shot damage). Win rates come from `sh tools/sim_battles.sh` (bots stand in for players).
+- Sector battles can end earlier: `objectives.judge` (called from `game_state.next_turn`) is the only
+  place that decides who won.
 
 ## 3. Module map
 
@@ -82,6 +87,13 @@ Turn rules:
 | `lua_modules/camera_controller.lua` | Camera position, zoom, screenshake, view matrix |
 | `lua_modules/battle_camera.lua` | Cinematic director: flyover, damage focus, projectile chase, victory |
 | `lua_modules/world_events.lua` | Timed airship raids and parachute supply crates |
+| `lua_modules/pause.lua` | The one answer to "is the game paused": `is_frozen()`, `is_platform()`, `step(dt)`, `serial()` |
+| `lua_modules/objectives.lua` | Sector win conditions, depot and boss setup, objective texts |
+| `lua_modules/overtime.lua` | Damage grows after 8 full rounds, fighters lose health after 12, so no battle drags on; off in nearby duels |
+| `lua_modules/quick_play.lua` | One-tap battle config: the player's own squad (half XP) with one random bonus weapon each, hidden difficulty rating (profile field `quick`) |
+| `lua_modules/bot_speed.lua` | A tap or key plays the rest of the bot's turn 3x faster; off in nearby duels |
+| `lua_modules/daily_challenge.lua` | Date-seeded battle, modifiers, reward and streak (profile field `challenge`) |
+| `lua_modules/campaign_tiers.lua` | Campaign+ scaling and rewards; builds the enemy setup for both the battle and the war map |
 
 ### Combat
 
@@ -161,7 +173,8 @@ wind awareness, weapon candidates, target count, walking range and drowning atte
 | `lua_modules/meta_progression.lua` | Permanent upgrades: max HP, starting arsenal, round regeneration |
 | `lua_modules/classes.lua` | 12 classes, stats, base arsenals, active skills, specialisation tree |
 | `lua_modules/inventory_manager.lua` | Per-potato inventories, ammo, 5-slot loadout, class skills |
-| `lua_modules/cards.lua` | Two-card bonus choice between campaign levels |
+| `lua_modules/cards.lua` | Two-card bonus choice before sector battles |
+| `lua_modules/skills.lua` | Active class skills: effects, buffs, expiry; off in nearby duels and training |
 | `lua_modules/achievements.lua` | Micro-achievements and toast payloads |
 | `lua_modules/daily_rewards.lua` | 7-day daily login reward cycle; shown by `gui/main_menu/menu_daily.lua` |
 | `lua_modules/strategic_campaign.lua` | War-map phases, income, attacks, AI counter-attacks, battle resolution |
@@ -267,6 +280,16 @@ Tracked events:
 | `weapon:upgrade:<id>`, `meta_upgrade:buy:<id>`, `squad:*` | progression/profile modules |
 | business events for in-app purchases | `main/sdk.lua` `grant` |
 
+### Pause
+
+A portal pause, an ad (requested or showing), a hidden tab and the pause menu freeze the battle.
+`main.script` returns early, and every go script that moves something calls `pause.step(dt)` in its own
+`update()`: **a new `update()` or input handler must do the same**. Under a platform pause no GUI reacts
+either (`ui_manager`), a press that was interrupted does not fire on release (`pause.serial()`), and an
+aim drag is cancelled. In a nearby duel the pause menu does not stop a shell in flight, because the other
+phone does not stop. Listeners registered with the platform must not run GUI or navigation code directly:
+the interstitial callback is handed to the script that asked.
+
 ### GUI
 
 GUI scripts are thin controllers; most nodes are built in code with `lua_modules/ui_kit.lua`
@@ -276,11 +299,11 @@ Rubik fonts.
 | Screen | Controller | Widgets |
 | --- | --- | --- |
 | Main menu | `gui/main_menu/main_menu.gui_script` | `menu_home`, `menu_settings`, `menu_shop`, `menu_lobby`, `menu_upgrades`, `menu_daily`, `menu_store` |
-| Battle HUD | `gui/hud/hud.gui_script` | `hud_timer`, `hud_weapons`, `hud_indicators`, `hud_tutorial`, `hud_popups`, `hud_pause`, `hud_aim`, `hud_banner`, `hud_fx` |
+| Battle HUD | `gui/hud/hud.gui_script` | `hud_timer`, `hud_weapons`, `hud_indicators`, `hud_tutorial`, `hud_popups`, `hud_pause`, `hud_aim`, `hud_banner`, `hud_fx`, `hud_shell` (arrow for a shell above the screen), `hud_objective`, `hud_cards`, `hud_skill`, `hud_inventory`, `hud_sides` (team wording) |
 | Campaign map | `gui/campaign_map/campaign_map.gui_script` | `camp_view`, `camp_inspector`, `camp_data` |
 | Arsenal | `gui/arsenal/arsenal.gui_script` | weapon cards, upgrade detail panel |
 | Squad | `gui/squad/squad.gui_script` | slots, ranks, promotions |
-| Game over | `gui/game_over/game_over.gui_script` | `go_report`, `go_loot`, `go_actions`, `go_seamless` |
+| Game over | `gui/game_over/game_over.gui_script` | `go_report`, `go_loot`, `go_actions`, `go_duel` (two-player results), `go_seamless` |
 | Loading | `gui/loading/loading.gui_script` | boot progress, level briefing, tips |
 
 `lua_modules/ui_manager.lua` handles multi-touch, hold buttons, slop and press animation. It is
@@ -362,10 +385,22 @@ name/desc, atlas icon, `costs`, effect table) and append the id to `ORDER` in
 - `adjust`/`facebook` wrapper files are absent by design in this snapshot; add
   them if attribution is required on mobile. GameAnalytics is wired through `main/gameanalytics.lua`
   and the GA-SDK-DEFOLD dependency.
-- Automated checks are limited to `tools/test_ad_reward.lua` (LuaJIT) and the headless
-  `tools/web_smoke.js` runs. `scratch/` contains one-off balance/physics simulations and asset
+- Automated checks: `tools/test_*.lua` (LuaJIT) and the headless `tools/web_smoke.js` runs. `scratch/` contains one-off balance/physics simulations and asset
   generators; do not ship it.
 - The render script uses a single custom pass with `tile`, `particle`, `model`, `gui` and
   `debug_text` predicates. Any new renderable must use one of these materials.
 - The battle world is wider and taller than the screen (1920×960 vs. 960×540); camera clamping and
   `world_to_screen` conversions are central to HUD placement.
+
+## 6. Debug-build options
+
+Passed by `tools/web_smoke.js --cfg=key=value,...` or set in `game.project`; release builds ignore them.
+
+| Key (`potato_war.`) | Effect |
+| --- | --- |
+| `skip_onboarding=1` | start at the main menu |
+| `start_sector=N`, `start_defense=1`, `veteran=1` | open sector N at once, as a defence, with bonus cards |
+| `campaign_tier=N`, `campaign_won=1` | Campaign+ tier, all sectors taken |
+| `classes=medic+tank` | force the squad's classes |
+| `probe=1` | publish match numbers to the page for the `state` step |
+| `ad_cooldown=N` | seconds between interstitials |

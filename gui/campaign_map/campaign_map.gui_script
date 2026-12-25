@@ -9,11 +9,14 @@ local i18n = require("lua_modules.i18n")
 local territory_map = require("lua_modules.territory_map")
 local strategic_campaign = require("lua_modules.strategic_campaign")
 local progression = require("lua_modules.progression")
+local campaign_tiers = require("lua_modules.campaign_tiers")
 local sound_manager = require("lua_modules.sound_manager")
 local camp_view = require("gui.campaign_map.camp_view")
 local camp_inspector = require("gui.campaign_map.camp_inspector")
 
 local function refresh(self)
+	-- Saves made before Campaign+ may already be won: pay their prize here, before the wallet is drawn
+	strategic_campaign.claim_win_reward()
 	camp_view.refresh(self)
 	camp_inspector.refresh(self)
 	camp_view.set_badges(self, progression.squad_can_improve(), progression.any_weapon_upgrade())
@@ -24,7 +27,16 @@ local function refresh(self)
 	gui.set_enabled(self.final.root, won or lost)
 	if won or lost then
 		kit.set_text(self.final.text, won and i18n.t("ui_campaign_won") or i18n.t("debrief_campaign_lost"), 440, 22, "title")
-		self.final.button.set_label(i18n.t("ui_new_campaign"))
+		gui.set_enabled(self.final.reward, won)
+		gui.set_enabled(self.final.hint, won)
+		if won then
+			local prize = campaign_tiers.win_reward()
+			kit.set_text(self.final.reward, string.format(i18n.t("camp_plus_reward_fmt"), kit.num(prize.coins), prize.stars), 440, 17, "label")
+			kit.set_text(self.final.hint, i18n.t("camp_plus_hint"), 440, 14, "label")
+			self.final.button.set_label(string.format(i18n.t("camp_plus_start_fmt"), campaign_tiers.tier() + 1))
+		else
+			self.final.button.set_label(i18n.t("ui_new_campaign"))
+		end
 	end
 end
 
@@ -59,10 +71,12 @@ local function build_final(self)
 	local root = kit.group(nil, 345, 240, 676, 476)
 	self.final = { root = root }
 	kit.box(root, "dim", 0, 0, 676, 476, vmath.vector4(1, 1, 1, 0.75))
-	local p = kit.panel(root, 0, 0, 480, 220)
-	kit.icon(p, "ic_trophy", 0, 50, 70)
-	self.final.text = kit.text(p, "", 0, -10, 22, { font = "title", color = kit.C.gold, max_w = 440 })
-	self.final.button = kit.button(self.ui, p, "map_new_campaign", 0, -66, 280, 56, { style = "gold", label = "", px = 20, on_click = function()
+	local p = kit.panel(root, 0, 0, 480, 270)
+	kit.icon(p, "ic_trophy", 0, 78, 70)
+	self.final.text = kit.text(p, "", 0, 24, 22, { font = "title", color = kit.C.gold, max_w = 440 })
+	self.final.reward = kit.text(p, "", 0, -10, 17, { font = "label", max_w = 440 })
+	self.final.hint = kit.text(p, "", 0, -36, 14, { font = "label", color = kit.C.muted, max_w = 440 })
+	self.final.button = kit.button(self.ui, p, "map_new_campaign", 0, -88, 340, 60, { style = "gold", label = "", px = 20, on_click = function()
 		strategic_campaign.start_new_campaign()
 		self.selected_sector_id = 1
 		sound_manager.play("unlock")

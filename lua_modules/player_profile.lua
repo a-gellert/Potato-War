@@ -117,6 +117,8 @@ M.data = {
 	},
 	campaign_map = nil,
 	campaign_turn = 1,
+	campaign_tier = 0, -- Campaign+ level, grows after a won campaign (lua_modules/campaign_tiers.lua)
+	campaign_wins_paid = 0, -- tiers whose one-off victory prize has been paid
 	campaign_stats = {
 		battles_won = 0,
 		battles_lost = 0,
@@ -130,6 +132,8 @@ M.data = {
 	commander_xp = 0,
 	stats = { battles = 0, wins = 0, kills = 0, crates = 0 },
 	no_ads = false,
+	quick = { rating = 0, losses = 0 }, -- one-tap battle difficulty (lua_modules/quick_play.lua)
+	challenge = { win_day = 0, streak = 0 }, -- daily challenge (lua_modules/daily_challenge.lua)
 	-- save_seq: grows on every M.save() and picks the newer of the local and cloud copies (nil in old saves)
 }
 
@@ -182,6 +186,8 @@ function M.load()
 		M.data.meta_upgrades = loaded.meta_upgrades or { max_hp = 0, starting_weapon = 0, hp_regen = 0 }
 		M.data.campaign_map = loaded.campaign_map
 		M.data.campaign_turn = loaded.campaign_turn or 1
+		M.data.campaign_tier = tonumber(loaded.campaign_tier) or 0
+		M.data.campaign_wins_paid = tonumber(loaded.campaign_wins_paid) or 0
 		M.data.tutorial_completed = (loaded.tutorial_completed == true)
 		M.data.onboarding_stage = loaded.onboarding_stage or (loaded.tutorial_completed and 2 or 0)
 		M.data.campaign_stats = loaded.campaign_stats or {
@@ -202,6 +208,8 @@ function M.load()
 		M.data.daily = loaded.daily
 		M.data.owned = loaded.owned or {}
 		M.data.ad_coins = loaded.ad_coins
+		M.data.quick = loaded.quick or { rating = 0, losses = 0 }
+		M.data.challenge = loaded.challenge or { win_day = 0, streak = 0 }
 		M.data.save_seq = tonumber(loaded.save_seq) -- stays nil for saves made before the counter existed
 	else
 		M.has_local_save = false
@@ -221,6 +229,8 @@ function M.load()
 		M.data.meta_upgrades = { max_hp = 0, starting_weapon = 0, hp_regen = 0 }
 		M.data.campaign_map = nil
 		M.data.campaign_turn = 1
+		M.data.campaign_tier = 0
+		M.data.campaign_wins_paid = 0
 		M.data.campaign_stats = {
 			battles_won = 0,
 			battles_lost = 0,
@@ -238,6 +248,8 @@ function M.load()
 		M.data.daily = nil
 		M.data.owned = {}
 		M.data.ad_coins = nil
+		M.data.quick = { rating = 0, losses = 0 }
+		M.data.challenge = { win_day = 0, streak = 0 }
 		M.data.save_seq = nil
 	end
 	return M.data
@@ -262,6 +274,8 @@ function M.apply_profile_data(loaded)
 	end
 	if loaded.campaign_map ~= nil then M.data.campaign_map = loaded.campaign_map end
 	if loaded.campaign_turn ~= nil then M.data.campaign_turn = tonumber(loaded.campaign_turn) or M.data.campaign_turn end
+	if loaded.campaign_tier ~= nil then M.data.campaign_tier = tonumber(loaded.campaign_tier) or M.data.campaign_tier end
+	if loaded.campaign_wins_paid ~= nil then M.data.campaign_wins_paid = tonumber(loaded.campaign_wins_paid) or M.data.campaign_wins_paid end
 	if loaded.tutorial_completed ~= nil then M.data.tutorial_completed = (loaded.tutorial_completed == true) end
 	if loaded.onboarding_stage ~= nil then M.data.onboarding_stage = tonumber(loaded.onboarding_stage) or M.data.onboarding_stage end
 	if loaded.campaign_stats ~= nil and type(loaded.campaign_stats) == "table" then
@@ -287,6 +301,12 @@ function M.apply_profile_data(loaded)
 	if loaded.no_ads == true then M.data.no_ads = true end
 	if type(loaded.daily) == "table" then M.data.daily = loaded.daily end
 	if type(loaded.ad_coins) == "table" then M.data.ad_coins = loaded.ad_coins end
+	if type(loaded.quick) == "table" then M.data.quick = loaded.quick end
+	-- A copy from before today's win must not open the daily reward again
+	if type(loaded.challenge) == "table"
+		and (tonumber(loaded.challenge.win_day) or 0) >= (M.data.challenge and tonumber(M.data.challenge.win_day) or 0) then
+		M.data.challenge = loaded.challenge
+	end
 	-- One-time packs stay bought whichever copy wins
 	if type(loaded.owned) == "table" then
 		M.data.owned = M.data.owned or {}

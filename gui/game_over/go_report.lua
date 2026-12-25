@@ -75,7 +75,8 @@ function M.show(self, progress)
 	if not progress then
 		return
 	end
-	kit.set_text(rp.title, i18n.t("ui_squad_xp"), 400, 18, "title")
+	-- after a battle the squad did not fight in, say that it is the squad that learns from it
+	kit.set_text(rp.title, i18n.t(progress.uses_squad and "ui_squad_xp" or "flow_xp_title"), 400, 18, "title")
 	local members = progress.members or {}
 	for i, r in ipairs(rp.rows) do
 		local m = members[i]
@@ -99,7 +100,15 @@ function M.show(self, progress)
 			end)
 		end
 	end
-	gui.set_text(rp.note, (progress.members and #progress.members > 0 and not progress.uses_squad) and i18n.t("ui_training_xp") or "")
+	local note = ""
+	if progress.members and #progress.members > 0 then
+		if not progress.uses_squad then
+			note = i18n.t("ui_training_xp")
+		elseif progress.squad_training then
+			note = i18n.t("flow_xp_quick")
+		end
+	end
+	kit.set_text(rp.note, note, 410, 12, "label")
 
 	local cmd = progress.commander
 	gui.set_enabled(rp.cmd_bar.node, cmd ~= nil)

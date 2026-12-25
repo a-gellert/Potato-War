@@ -144,12 +144,14 @@ end
 --   terrain_type: тип террейна
 --   biome: визуальный биом ("grass", "desert", "arctic", "volcano")
 --   enemy_skill: точность/тактика ИИ ("easy", "normal", "hard")
+--   objective: win condition of an assault (lua_modules/objectives.lua), "eliminate" when absent
 M.LEVELS = {
 	-- =========================================================================
 	-- РЕГИОН 1: ПРИБРЕЖНЫЕ ЛУГА (Coastal Meadows) - Уровни 1..4 (Grass Biome)
 	-- =========================================================================
 	{
 		level = 1,
+		objective = "turn_limit",
 		name = "Бухта Высадки",
 		name_en = "Landing Cove",
 		name_pt = "Enseada do Desembarque",
@@ -173,6 +175,7 @@ M.LEVELS = {
 	},
 	{
 		level = 2,
+		objective = "destroy",
 		name = "Зеленые Холмы",
 		name_en = "Green Hills",
 		name_pt = "Colinas Verdes",
@@ -208,7 +211,7 @@ M.LEVELS = {
 		desc_es = "Pareja de patrulla avanzada: una patata de asalto y un zapador sembrando obstáculos.",
 		desc_tr = "İleri devriye ikilisi: bir saldırı patatesi ve engel döşeyen bir istihkâmcı.",
 		enemy_count = 2,
-		enemy_hp = { 75, 70 },
+		enemy_hp = { 65, 60 },
 		enemy_classes = { "assault", "sapper" },
 		enemy_levels = { 1, 1 },
 		terrain_type = "hills",
@@ -217,6 +220,7 @@ M.LEVELS = {
 	},
 	{
 		level = 4,
+		objective = "boss",
 		name = "Маяк Спокойствия",
 		name_en = "Tranquil Lighthouse",
 		name_pt = "Farol da Tranquilidade",
@@ -256,15 +260,16 @@ M.LEVELS = {
 		desc_es = "Dunas abrasadoras. Un asaltante con apoyo de un médico de combate mantiene la línea.",
 		desc_tr = "Kavurucu kum tepeleri. Savaş sahası sağlıkçısı destekli bir saldırı eri cepheyi tutuyor.",
 		enemy_count = 2,
-		enemy_hp = { 85, 80 },
+		enemy_hp = { 45, 40 },
 		enemy_classes = { "assault", "medic" },
 		enemy_levels = { 1, 1 },
-		terrain_type = "flat",
+		terrain_type = "hills",
 		biome = "desert",
-		enemy_skill = "normal",
+		enemy_skill = "easy",
 	},
 	{
 		level = 6,
+		objective = "destroy",
 		name = "Каньон Эхо",
 		name_en = "Echo Canyon",
 		name_pt = "Cânion do Eco",
@@ -278,7 +283,7 @@ M.LEVELS = {
 		desc_es = "Profundidades del abismo. Un trío enemigo lanza una lluvia de morteros sobre el barranco.",
 		desc_tr = "Uçurumun derinlikleri. Düşman üçlüsü uçurumun üzerine havan yağdırıyor.",
 		enemy_count = 3,
-		enemy_hp = { 75, 75, 75 },
+		enemy_hp = { 100, 100, 100 },
 		enemy_classes = { "artillery", "assault", "sapper" },
 		enemy_levels = { 1, 1, 1 },
 		terrain_type = "canyon_bridge",
@@ -287,6 +292,7 @@ M.LEVELS = {
 	},
 	{
 		level = 7,
+		objective = "turn_limit",
 		name = "Пыльный Перекресток",
 		name_en = "Dusty Crossroads",
 		name_pt = "Encruzilhada Empoeirada",
@@ -309,6 +315,9 @@ M.LEVELS = {
 	},
 	{
 		level = 8,
+		objective = "survive",
+		rounds = 7,
+		damage = 1.7,
 		name = "Северный Мост",
 		name_en = "North Bridge",
 		name_pt = "Ponte do Norte",
@@ -327,10 +336,11 @@ M.LEVELS = {
 		enemy_levels = { 2, 1, 1 },
 		terrain_type = "canyon_bridge",
 		biome = "desert",
-		enemy_skill = "normal",
+		enemy_skill = "hard",
 	},
 	{
 		level = 9,
+		objective = "boss",
 		name = "Золотой Оазис",
 		name_en = "Golden Oasis",
 		name_pt = "Oásis Dourado",
@@ -343,10 +353,10 @@ M.LEVELS = {
 		desc_fr = "Oasis luxuriante gardée par un Char lourdement blindé et un vétéran d'assaut.",
 		desc_es = "Oasis exuberante custodiado por un Tanque de blindaje pesado y un veterano de asalto.",
 		desc_tr = "Gür vahayı ağır zırhlı bir Tank ve bir saldırı gazisi koruyor.",
-		enemy_count = 2,
-		enemy_hp = { 140, 100 },
-		enemy_classes = { "tank", "assault_2" },
-		enemy_levels = { 2, 2 },
+		enemy_count = 3,
+		enemy_hp = { 90, 75, 65 },
+		enemy_classes = { "tank", "assault_2", "recruit" },
+		enemy_levels = { 2, 2, 1 },
 		terrain_type = "hills",
 		biome = "desert",
 		enemy_skill = "hard",
@@ -357,6 +367,8 @@ M.LEVELS = {
 	-- =========================================================================
 	{
 		level = 10,
+		objective = "survive",
+		wave = 0, -- reachable with two recruits: no reinforcements
 		name = "Морозные Высоты",
 		name_en = "Frost Heights",
 		name_pt = "Alturas Congeladas",
@@ -375,10 +387,11 @@ M.LEVELS = {
 		enemy_levels = { 2, 2 },
 		terrain_type = "floating_islands",
 		biome = "arctic",
-		enemy_skill = "hard",
+		enemy_skill = "normal",
 	},
 	{
 		level = 11,
+		objective = "destroy",
 		name = "Парящие Льдины",
 		name_en = "Floating Floes",
 		name_pt = "Blocos de Gelo Flutuantes",
@@ -392,7 +405,7 @@ M.LEVELS = {
 		desc_es = "Témpanos glaciares a la deriva. Un trío de coheteros de altura y un comando.",
 		desc_tr = "Sürüklenen buzul kütleleri. Yüksek irtifa roketatarlarından oluşan bir üçlü ve bir komando.",
 		enemy_count = 3,
-		enemy_hp = { 100, 100, 105 },
+		enemy_hp = { 90, 90, 95 },
 		enemy_classes = { "rocketeer", "commando", "sniper" },
 		enemy_levels = { 2, 2, 2 },
 		terrain_type = "floating_islands",
@@ -401,6 +414,7 @@ M.LEVELS = {
 	},
 	{
 		level = 12,
+		objective = "turn_limit",
 		name = "Хребет Метелей",
 		name_en = "Blizzard Ridge",
 		name_pt = "Cume das Nevascas",
@@ -423,6 +437,8 @@ M.LEVELS = {
 	},
 	{
 		level = 13,
+		objective = "boss",
+		damage = 1.6, -- the boss battle bites: more HP would only add turns
 		name = "Ледяной Бастион",
 		name_en = "Ice Bastion",
 		name_pt = "Bastião de Gelo",
@@ -436,7 +452,7 @@ M.LEVELS = {
 		desc_es = "Fortaleza de hielo inexpugnable. Destacamento de élite de 3 patatas: Tanque, Zapador II y Cirujano.",
 		desc_tr = "Aşılmaz buz kalesi. 3 patatalık seçkin müfreze: Tank, İstihkâmcı II ve Cerrah.",
 		enemy_count = 3,
-		enemy_hp = { 150, 120, 115 },
+		enemy_hp = { 130, 105, 100 },
 		enemy_classes = { "tank", "sapper_2", "surgeon" },
 		enemy_levels = { 2, 2, 2 },
 		terrain_type = "bunkers",
@@ -449,6 +465,7 @@ M.LEVELS = {
 	-- =========================================================================
 	{
 		level = 14,
+		objective = "destroy",
 		name = "Обсидиановые Врата",
 		name_en = "Obsidian Gates",
 		name_pt = "Portões de Obsidiana",
@@ -462,7 +479,7 @@ M.LEVELS = {
 		desc_es = "Puerta del volcán. Tres posiciones de combate fortificadas.",
 		desc_tr = "Yanardağın kapısı. Üç tahkim edilmiş savaş mevzii.",
 		enemy_count = 3,
-		enemy_hp = { 120, 115, 125 },
+		enemy_hp = { 130, 125, 135 },
 		enemy_classes = { "assault_2", "artillery_2", "surgeon" },
 		enemy_levels = { 2, 2, 2 },
 		terrain_type = "bunkers",
@@ -471,6 +488,8 @@ M.LEVELS = {
 	},
 	{
 		level = 15,
+		objective = "turn_limit",
+		damage = 1.2,
 		name = "Лавовое Ущелье",
 		name_en = "Lava Gorge",
 		name_pt = "Desfiladeiro de Lava",
@@ -484,7 +503,7 @@ M.LEVELS = {
 		desc_es = "Puente sobre magma hirviente. Fuego cruzado letal de un francotirador y un cohetero.",
 		desc_tr = "Kaynayan magmanın üzerinde köprü. Bir keskin nişancı ve bir roketatardan ölümcül çapraz ateş.",
 		enemy_count = 3,
-		enemy_hp = { 110, 125, 120 },
+		enemy_hp = { 100, 115, 110 },
 		enemy_classes = { "sniper", "rocketeer", "commando" },
 		enemy_levels = { 2, 2, 2 },
 		terrain_type = "canyon_bridge",
@@ -493,6 +512,9 @@ M.LEVELS = {
 	},
 	{
 		level = 16,
+		objective = "survive",
+		rounds = 7,
+		damage = 1.7,
 		name = "Катакомбы Угля",
 		name_en = "Charcoal Catacombs",
 		name_pt = "Catacumbas de Carvão",
@@ -515,6 +537,7 @@ M.LEVELS = {
 	},
 	{
 		level = 17,
+		damage = 1.8,
 		name = "Бункер Генералов",
 		name_en = "Generals Bunker",
 		name_pt = "Bunker dos Generais",
@@ -528,7 +551,7 @@ M.LEVELS = {
 		desc_es = "Alto Mando de las Patatas Rojas. 4 oficiales curtidos en un búnker fortificado.",
 		desc_tr = "Kızıl Patates Yüksek Komutanlığı. Tahkimli bir sığınakta 4 savaş görmüş subay.",
 		enemy_count = 4,
-		enemy_hp = { 150, 130, 125, 130 },
+		enemy_hp = { 120, 105, 100, 105 },
 		enemy_classes = { "tank", "artillery_2", "sniper", "surgeon" },
 		enemy_levels = { 2, 2, 2, 2 },
 		terrain_type = "bunkers",
@@ -537,6 +560,7 @@ M.LEVELS = {
 	},
 	{
 		level = 18,
+		objective = "boss",
 		name = "Вулканическая Цитадель (ФИНАЛ)",
 		name_en = "Volcano Citadel (FINAL BOSS)",
 		name_pt = "Cidadela Vulcânica (FINAL)",
@@ -559,6 +583,9 @@ M.LEVELS = {
 	},
 }
 
+-- Veteran line-ups: the generator below and Campaign+ (campaign_tiers.lua) pick from them
+M.ELITE_CLASSES = { "tank", "artillery_2", "rocketeer", "assault_2", "sniper", "sapper_2", "surgeon", "commando" }
+
 -- Procedural generator for endless/high levels beyond the preconfigured 18 levels
 function M.generate_endless_level(level_num)
 	local presets = { "hills", "floating_islands", "canyon_bridge", "cavern", "swiss_cheese", "islands", "bunkers", "pyramid_temple", "twin_peaks", "valley_caves", "crater_field", "mushroom_grove" }
@@ -568,7 +595,7 @@ function M.generate_endless_level(level_num)
 	local enemy_cnt = math.min(4, 2 + math.floor((level_num - 18) / 3))
 	local scaled_hp = math.min(220, 120 + (level_num - 18) * 8)
 
-	local class_pool = { "tank", "artillery_2", "rocketeer", "assault_2", "sniper", "sapper_2", "surgeon", "commando" }
+	local class_pool = M.ELITE_CLASSES
 	local enemy_classes = {}
 	local enemy_levels = {}
 	local enemy_hps = {}
