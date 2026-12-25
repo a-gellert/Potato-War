@@ -1,23 +1,23 @@
 {
   "project_git" : {
-    "sha1" : "869105784332364319c2f25f8ca76f1547141c6f",
+    "sha1" : "d5089d812c9e47420d97cc6f6fc1e9705390156e",
     "origin" : "https://github.com/a-gellert/Potato-War.git",
     "branch" : "main"
   },
   "bob_arguments" : {
-    "sha1" : "ee283d4dad9fa451dd6399d83602e1dc25133681",
-    "version" : "1.14.1",
-    "timestamp" : "2026-11-10 10:43:16"
+    "sha1" : "6e41e89fcfe6b560631b4387edbe3740c398f73c",
+    "version" : "1.14.2",
+    "timestamp" : "2026-12-11 10:31:38"
   },
-  "defold_sdk" : "ee283d4dad9fa451dd6399d83602e1dc25133681",
+  "defold_sdk" : "6e41e89fcfe6b560631b4387edbe3740c398f73c",
   "dependencies" : [ {
     "url" : "https://github.com/Playgama/bridge-defold/archive/refs/tags/v2.3.0.zip",
     "commit-sha1" : "79c3efdcd2d054c183a6baf61dfb709716bc01c2",
     "payload-sha1" : "27f2b5d71a383231fe375aa9c40dff6e2e925ac2"
   }, {
     "url" : "https://github.com/Insality/druid/archive/master.zip",
-    "commit-sha1" : "3eeb5c7ab701bd99503cc83ff5aa49cbeffbea24",
-    "payload-sha1" : "23cde74eb8d1474c64e7f551b88772208687c89b"
+    "commit-sha1" : "2e7fae2e3722643301b59650b08390ca13468071",
+    "payload-sha1" : "703bcdb6fa24feb6a6bcaf52c81c414e5aa8a7d2"
   }, {
     "url" : "https://github.com/britzl/defold-orthographic/archive/master.zip",
     "commit-sha1" : "ea8437b94c86174eeb03163a51c41d6744b0490f",

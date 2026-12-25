@@ -20,7 +20,7 @@ app_icon_72x72 = /main/assets/logo2 (1).png
 app_icon_48x48 = /main/assets/logo2 (1).png
 app_icon_36x36 = /main/assets/logo2 (1).png
 package = com.turnbased.artillery.potato.war
-version_code = 9
+version_code = 10
 
 [html5]
 scale_mode = stretch
@@ -32,7 +32,7 @@ splash_image = /main/assets/icon_splash.png
 
 [project]
 title = Great Potato War
-version = 1.2.3
+version = 1.2.4
 bundle_resources = /res
 dependencies#0 = https://github.com/Playgama/bridge-defold/archive/refs/tags/v2.3.0.zip
 dependencies#1 = https://github.com/Insality/druid/archive/master.zip
